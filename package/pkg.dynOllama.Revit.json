@@ -1,0 +1,21 @@
+{
+  "license": "MIT",
+  "file_hash": null,
+  "name": "dynOllama.Revit",
+  "version": "1.0.0",
+  "description": "Revit nodes for dynOllama: capture the active view, or any view or sheet, as an image and send it to the dynOllama vision nodes (Vision.ImageToText, Vision.ImageToImage, Vision.MarkObjects). Needs the dynOllama package and Ollama (https://ollama.com) with a vision model.",
+  "group": "",
+  "keywords": ["ollama", "revit", "view", "sheet", "image", "vision", "ai"],
+  "dependencies": [{ "name": "dynOllama", "version": "1.0.0" }],
+  "host_dependencies": ["Revit"],
+  "contents": "RevitView.ActiveViewImage, RevitView.ViewImage",
+  "engine_version": "3.0.3",
+  "engine": "dynamo",
+  "engine_metadata": "",
+  "site_url": "https://github.com/mdcnstrct/dynOllama",
+  "repository_url": "https://github.com/mdcnstrct/dynOllama",
+  "contains_binaries": true,
+  "node_libraries": [],
+  "copyright_holder": "mdcnstrct",
+  "copyright_year": "2026"
+}

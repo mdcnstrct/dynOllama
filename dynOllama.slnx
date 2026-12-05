@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/dynOllama.Revit/dynOllama.Revit.csproj" />
+    <Project Path="src/dynOllama/dynOllama.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/dynOllama.Tests/dynOllama.Tests.csproj" />
+  </Folder>
+</Solution>
