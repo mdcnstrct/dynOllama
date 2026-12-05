@@ -8,7 +8,7 @@
   "keywords": ["ollama", "revit", "view", "sheet", "image", "vision", "ai"],
   "dependencies": [{ "name": "dynOllama", "version": "1.0.0" }],
   "host_dependencies": ["Revit"],
-  "contents": "RevitView.ActiveViewImage, RevitView.ViewImage",
+  "contents": "Revit.ActiveViewImage, Revit.ViewImage",
   "engine_version": "3.0.3",
   "engine": "dynamo",
   "engine_metadata": "",

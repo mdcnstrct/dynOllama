@@ -9,10 +9,10 @@ dynOllama ships as two packages:
 
 - **dynOllama** (core): the `Ollama`, `Vision` and `ComfyUI` nodes. It has no host dependency, so it works in Dynamo
   Sandbox, Revit, Civil 3D and other hosts.
-- **dynOllama.Revit**: `RevitView.ActiveViewImage` and `RevitView.ViewImage`. It depends on the core package.
+- **dynOllama.Revit**: `Revit.ActiveViewImage` and `Revit.ViewImage`. It depends on the core package.
 
-Dynamo builds its library tree from namespaces and classes, so the nodes appear as e.g.
-`dynOllama > Vision > ImageToText` and `dynOllama > Revit > RevitView > ActiveViewImage`.
+In the Dynamo library every node class sits directly under dynOllama: `dynOllama > Ollama`, `Vision`, `ComfyUI` and
+`Revit`. See [Library tree](#library-tree).
 
 Every release uploads each package twice: a .NET 8 build for Dynamo 3.x (Revit 2025 and 2026) and a .NET 10 build
 for Dynamo 4.x (Revit 2027, Dynamo Sandbox 4.x). When every version has its compatibility set, Dynamo installs the
@@ -62,7 +62,8 @@ One run of `build-package.ps1`:
 4. writes `pkg.json` from the templates in `package/`: `version` and `node_libraries` read from the DLL,
    `engine_version` `3.0.3` or `4.0.1`, and in the Revit package a dependency on the core package of the same build,
 5. builds the icon libraries (`dynOllama.customization.dll`, `dynOllama.Revit.customization.dll`) and copies each
-   next to its node library,
+   next to its node library, together with the library tree file (`<library>_DynamoCustomization.xml`) and the
+   migrations (`dynOllama.Revit.Migrations.xml`) from `src/<library>.Customization`,
 6. stops if any DLL other than our own lands in the build output (a sign that a reference lacks `ExcludeAssets`).
 
 The result:
@@ -73,6 +74,7 @@ dist/Dynamo3/dynOllama/
     bin/dynOllama.dll
     bin/dynOllama.xml
     bin/dynOllama.customization.dll
+    bin/dynOllama_DynamoCustomization.xml
     dyf/
     extra/
 dist/Dynamo3/dynOllama.Revit/
@@ -80,6 +82,8 @@ dist/Dynamo3/dynOllama.Revit/
     bin/dynOllama.Revit.dll
     bin/dynOllama.Revit.xml
     bin/dynOllama.Revit.customization.dll
+    bin/dynOllama.Revit_DynamoCustomization.xml
+    bin/dynOllama.Revit.Migrations.xml
     dyf/
     extra/
 dist/Dynamo4/...               the same two folders, built for .NET 10
@@ -90,6 +94,21 @@ Dynamo, Revit and `System.Drawing.Common` assemblies never go into `bin`: the ho
 `node_libraries` must hold the full assembly name. Without it Dynamo loads the DLL but shows no nodes. The build
 script reads the name from the DLL, so never enter it by hand. The `.customization.dll` holds only the node icons and
 is never a node library.
+
+## Library tree
+
+Dynamo files a node under `<DLL name>.<namespace>.<class>`, which would give `dynOllama > dynOllama > Ollama` and
+`dynOllama > Revit > dynOllama > Revit > ...`. Two things keep the tree flat:
+
+- every node class is in the namespace `dynOllama`, in both assemblies (the Revit class is `dynOllama.Revit` in
+  `dynOllama.Revit.dll`),
+- `src/<library>.Customization/<library>_DynamoCustomization.xml` maps the namespace `dynOllama` to the category
+  `dynOllama`; Dynamo reads it next to the node DLL.
+
+A node class name is the last level of the tree and part of the node name stored in graphs, so renaming a class or a
+node method breaks saved graphs unless `<library>.Migrations.xml` maps the old full name to the new one (one
+`priorNameHint` per node, nothing else in the root element, not even comments). `dynOllama.Revit.Migrations.xml`
+upgrades the `RevitView` nodes of version 1.1 and earlier.
 
 ## Node icons
 

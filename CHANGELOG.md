@@ -6,6 +6,10 @@ Dynamo 3.x (.NET 8) and X.Y.1 the build for Dynamo 4.x (.NET 10) of the same rel
 ## Unreleased
 
 - Icons for every node, in `dynOllama.customization.dll` and `dynOllama.Revit.customization.dll`.
+- Flat library tree: `dynOllama > Ollama`, `Vision`, `ComfyUI` and `Revit`, instead of `dynOllama > dynOllama > ...`
+  and `dynOllama > Revit > dynOllama > Revit > RevitView`.
+- The Revit nodes are now `Revit.ActiveViewImage` and `Revit.ViewImage` (previously `RevitView.*`). Graphs saved
+  with the old names are upgraded when they are opened.
 
 ## 1.1.0
 

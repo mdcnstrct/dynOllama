@@ -27,8 +27,8 @@ Package **dynOllama.Revit** (Dynamo for Revit):
 
 | Node | What it does |
 |---|---|
-| `RevitView.ActiveViewImage` | The active Revit view as an image, for the Vision nodes |
-| `RevitView.ViewImage` | Any view or sheet as an image, without opening it |
+| `Revit.ActiveViewImage` | The active Revit view as an image, for the Vision nodes |
+| `Revit.ViewImage` | Any view or sheet as an image, without opening it |
 
 Every node explains problems in its warning (Ollama or ComfyUI not running, a missing model, a wrong key) instead of
 failing silently. Nodes that call a server have a `run` input that is `false` by default, so nothing is sent while
@@ -90,8 +90,8 @@ python prototype/tests/test_nodes.py             # Python prototype of the Ollam
 | Folder | Contents |
 |---|---|
 | `src/dynOllama` | Core package: nodes in `Ollama.cs`, `Vision.cs`, `ComfyUI.cs`, shared code in `Core/` |
-| `src/dynOllama.Revit` | Revit package: `RevitView.cs` |
-| `src/*.Customization` | Node icons of each package, built into `<library>.customization.dll` |
+| `src/dynOllama.Revit` | Revit package: `Revit.cs` |
+| `src/*.Customization` | Node icons (built into `<library>.customization.dll`), library tree and node migrations of each package |
 | `icons/` | SVG sources of the node icons |
 | `tests/` | xUnit tests and the workflow fixtures shared with the Python tests |
 | `package/` | `pkg.json` templates; `build-package.ps1` fills in version, engine and node library |
