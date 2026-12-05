@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- One build per Revit version: dotnet build -c Release -p:RevitVersion=2027
+         The build for the oldest Revit of a Dynamo generation also runs in the newer ones:
+         2025 for Dynamo 3.x (Revit 2025 and 2026), 2027 for Dynamo 4.x. -->
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2025</RevitVersion>
+    <!-- "-windows" like Revit itself; it also marks the assembly as Windows only -->
+    <TargetFramework Condition="'$(RevitVersion)' &gt;= '2027'">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)' &lt; '2027'">net8.0-windows</TargetFramework>
+    <AssemblyName>dynOllama.Revit</AssemblyName>
+    <RootNamespace>dynOllama.Revit</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <OutputPath>bin/$(Configuration)/Revit$(RevitVersion)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- The Revit API of the first release of each Revit version: .NET only loads the same or a newer version of
+         a referenced assembly, so a build against a later update could fail in an earlier one -->
+    <RevitApiVersion Condition="'$(RevitVersion)' == '2025'">2025.0.2</RevitApiVersion>
+    <RevitApiVersion Condition="'$(RevitVersion)' == '2026'">2026.0.4</RevitApiVersion>
+    <RevitApiVersion Condition="'$(RevitVersion)' == '2027'">2027.0.0</RevitApiVersion>
+    <RevitApiVersion Condition="'$(RevitApiVersion)' == ''">$(RevitVersion).*</RevitApiVersion>
+  </PropertyGroup>
+
+  <!-- Revit API (reference assemblies from NuGet, so no Revit installation is needed to build) and RevitServices
+       of Dynamo for Revit: compilation only, Revit and Dynamo for Revit load their own -->
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitApiVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- RevitServices of Revit 2025.0; an old-style package (DLLs directly in lib), restored through the .NET
+         Framework fallback: fine for compiling -->
+    <PackageReference Include="DynamoVisualProgramming.Revit" Version="3.0.0.3033" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701" />
+  </ItemGroup>
+
+  <!-- the same compile-only Dynamo and System.Drawing references as the core project -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <PackageReference Include="DynamoVisualProgramming.DynamoServices" Version="3.0.3.7597" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <PackageReference Include="DynamoVisualProgramming.DynamoServices" Version="4.0.1.3696" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

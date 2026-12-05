@@ -1,0 +1,31 @@
+{
+  "license": "MIT",
+  "file_hash": null,
+  "name": "dynOllama",
+  "version": "1.0.0",
+  "description": "Local AI for Dynamo. Ollama (https://ollama.com): list models, chat, ask questions about images, edit images with any prompt and mark objects; needs a vision model, e.g. qwen3.5:9b. ComfyUI (https://www.comfy.org): run any workflow exported with Workflow > Export (API), change its values and images from Dynamo and get the generated images back. Nothing leaves your computer.",
+  "group": "",
+  "keywords": [
+    "ollama",
+    "comfyui",
+    "llm",
+    "ai",
+    "vision",
+    "image",
+    "chat",
+    "local",
+    "workflow"
+  ],
+  "dependencies": [],
+  "host_dependencies": [],
+  "contents": "Ollama.Models, Ollama.ModelDetails, Ollama.Status, Ollama.Unload, Ollama.Chat, Vision.ImageToText, Vision.ImageToImage, Vision.MarkObjects, ComfyUI.Parameters, ComfyUI.Run, ComfyUI.Status, ComfyUI.Free",
+  "engine_version": "3.0.3",
+  "engine": "dynamo",
+  "engine_metadata": "",
+  "site_url": "https://github.com/mdcnstrct/dynOllama",
+  "repository_url": "https://github.com/mdcnstrct/dynOllama",
+  "contains_binaries": true,
+  "node_libraries": [],
+  "copyright_holder": "mdcnstrct",
+  "copyright_year": "2026"
+}

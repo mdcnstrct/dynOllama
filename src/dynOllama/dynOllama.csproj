@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net8.0: Dynamo 3.x (Revit 2025, 2026); net10.0: Dynamo 4.x (Revit 2027, Dynamo Sandbox 4.x) -->
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <AssemblyName>dynOllama</AssemblyName>
+    <RootNamespace>dynOllama</RootNamespace>
+    <!-- X.Y of the release; build-package.ps1 makes X.Y.0 (net8.0) and X.Y.1 (net10.0) from it -->
+    <Version>1.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- Dynamo shows node and port descriptions from this XML file next to the DLL -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- Dynamo and System.Drawing come with Dynamo at run time: compile against them, never ship them -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="DynamoVisualProgramming.ZeroTouchLibrary" Version="3.0.3.7597" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="DynamoVisualProgramming.DynamoServices" Version="3.0.3.7597" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="DynamoVisualProgramming.ZeroTouchLibrary" Version="4.0.1.3696" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="DynamoVisualProgramming.DynamoServices" Version="4.0.1.3696" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="dynOllama.Tests" />
+  </ItemGroup>
+
+</Project>

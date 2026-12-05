@@ -1,0 +1,1599 @@
+{
+  "Uuid": "831335b0-840b-5304-b3b7-db6254362d81",
+  "IsCustomNode": false,
+  "Description": "Local vision models in Ollama for Dynamo: installed models, image to text, image to image, object marking and analysis of the active Revit view.",
+  "Name": "dynOllama",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [
+    {
+      "Id": "b134f2e439345010bd793d59e569e7dd",
+      "Name": "refresh",
+      "Type": "boolean",
+      "Value": "false",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "39b8d2dbb1db543abb4edc457e437e4a",
+      "Name": "details",
+      "Type": "boolean",
+      "Value": "true",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "3b799d23f6d453888641d49eeaece680",
+      "Name": "model",
+      "Type": "string",
+      "Value": "qwen3.5:9b",
+      "Description": "Creates a string."
+    },
+    {
+      "Id": "5c709e3a037855ec9fa451d14c7856b9",
+      "Name": "prompt (question)",
+      "Type": "string",
+      "Value": "Describe this image: what does it show and what elements can you see?",
+      "Description": "Creates a string."
+    },
+    {
+      "Id": "809ef743f49d5796aefa5dc462e33d60",
+      "Name": "run (image to text)",
+      "Type": "boolean",
+      "Value": "false",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "838ebbfc3e76586f9ba532f217460290",
+      "Name": "prompt (what to change)",
+      "Type": "string",
+      "Value": "Make it black and white and mark the entrance door in red.",
+      "Description": "Creates a string."
+    },
+    {
+      "Id": "f2b2f5a1deb456eaa16f3e56a8ca6e0c",
+      "Name": "run (image to image)",
+      "Type": "boolean",
+      "Value": "false",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "dd9fa6ac3b79592889a32f4d97167787",
+      "Name": "prompt (what to mark)",
+      "Type": "string",
+      "Value": "windows and doors",
+      "Description": "Creates a string."
+    },
+    {
+      "Id": "8c71f350693b5faf9fb83f69d43f94bb",
+      "Name": "run (mark objects)",
+      "Type": "boolean",
+      "Value": "false",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "dc66b139acd75037a9285d7d33d5e8db",
+      "Name": "run (active view)",
+      "Type": "boolean",
+      "Value": "false",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "Id": "2c0475395fee5c3ebd765c05ec06467c",
+      "Name": "prompt (about the view)",
+      "Type": "string",
+      "Value": "What does this Revit view show? List the main elements and anything that looks unfinished or wrong.",
+      "Description": "Creates a string."
+    }
+  ],
+  "Outputs": [],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": false,
+      "Id": "b134f2e439345010bd793d59e569e7dd",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "9179b413ebb85005bfe1e74668032c45",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "39b8d2dbb1db543abb4edc457e437e4a",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "10374509b349538481a621e0a6787801",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Lists the Ollama models installed on this computer\n# Engine: CPython3 or PythonNet3\n# IN[0] refresh: flip it (False/True) to read the list again; Dynamo re-runs a node only when an input changes\n# IN[1] details: False = names only, True = name | parameters | size on disk | capabilities\n# OUT:           list of models -> Watch (\"vision\" in the capabilities means the model can see images)\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     Ollama.ModelDetails(bool refresh = false, string host = \"http://localhost:11434\")\n# PORT: outputs  [MultiReturn] names, parameters, sizesGB, capabilities, canSeeImages\n# PORT:          (lists with one item per model; capabilities is a list of lists, canSeeImages a list of bool)\n# PORT: keep     Ollama.Models(host) from the earlier C# project unchanged (names only); this node adds the details\n# PORT: drop     the \"details\" switch: in C# every value gets its own output port instead of one joined line\nimport json\nimport urllib.error\nimport urllib.request\n\nOLLAMA = \"http://localhost:11434\"      # PORT: becomes the optional \"host\" parameter\n\n\ndef call_ollama(path, data=None):\n    \"\"\"GET when data is None, otherwise POST with JSON; returns the answer as a dictionary.\"\"\"\n    # PORT: reuse OllamaClient.Send in Core (one static HttpClient, synchronous Send,\n    # PORT: UseProxy = false, timeout through a CancellationTokenSource)\n    body = None if data is None else json.dumps(data).encode(\"utf-8\")\n    request = urllib.request.Request(OLLAMA + path, data=body, headers={\"Content-Type\": \"application/json\"})\n    # ProxyHandler({}) = direct connection, bypassing a corporate proxy\n    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n    with opener.open(request, timeout=10) as response:\n        return json.loads(response.read().decode(\"utf-8\"))\n\n\ndef describe(model):\n    \"\"\"One line: name | parameters | size on disk | capabilities.\"\"\"\n    # PORT: add OllamaClient.Capabilities(host, model) to Core: POST /api/show, read \"capabilities\";\n    # PORT: cache the result per \"host|model|digest\" for the Dynamo session (the vision nodes use it too)\n    capabilities = call_ollama(\"/api/show\", {\"model\": model[\"name\"]}).get(\"capabilities\") or []\n    return \"{} | {} | {:.1f} GB | {}\".format(\n        model[\"name\"], model.get(\"details\", {}).get(\"parameter_size\", \"?\"),\n        model.get(\"size\", 0) / 1e9, \", \".join(capabilities))   # PORT: sizesGB = size / 1e9, rounded to 0.1\n\n\ndetails = len(IN) > 1 and bool(IN[1])\ntry:\n    # PORT: GET /api/tags, sort by name (ordinal) exactly like here\n    models = sorted(call_ollama(\"/api/tags\").get(\"models\", []), key=lambda m: m[\"name\"])\n    if not models:\n        # PORT: return empty lists and show this text with DynamoServices.LogWarningMessageEvents.OnLogWarningMessage\n        OUT = \"No models installed. Download one in a terminal, e.g.: ollama pull qwen3.5:9b\"\n    elif details:\n        OUT = [describe(m) for m in models]\n    else:\n        OUT = [m[\"name\"] for m in models]\nexcept urllib.error.URLError as ex:\n    # PORT: throw (the node shows a warning); OllamaClient.Send already builds this \"cannot connect\" message\n    OUT = \"Cannot connect to Ollama ({}). Is the Ollama app running?\".format(ex.reason)\nexcept OSError as ex:\n    OUT = \"Ollama did not answer in time: {}\".format(ex)\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "fe37cc50d0c250aab868b87193938f2c",
+      "Inputs": [
+        {
+          "Id": "e99690a3d4205adbbcecde10ccb1cf13",
+          "Name": "refresh",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "3b377b98d5e65a71b197bcb3b7ed08be",
+          "Name": "details",
+          "Description": "Input 1 (IN[1])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "1410dda21f83550ca4e2c0c6a8d73d2e",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "WatchWidth": 560.0,
+      "WatchHeight": 300.0,
+      "Id": "59a36763c5a8515eabd3d9c4919202bd",
+      "NodeType": "ExtensionNode",
+      "Inputs": [
+        {
+          "Id": "9e962e2b3e8b51bdafa49c388e3deb56",
+          "Name": "",
+          "Description": "Node to show output from",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "bd30a37f95ce59cd8c1d03296fb90341",
+          "Name": "",
+          "Description": "Node output",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualizes a node's output"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.Filename, CoreNodeModels",
+      "HintPath": "",
+      "InputValue": "",
+      "NodeType": "ExtensionNode",
+      "Id": "c41f0ebab3f25985a262a85892da44e0",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "56cc39dbc46b55b1b3864bb500d742f7",
+          "Name": "",
+          "Description": "File Path",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Allows you to select a file on the system to get its file path."
+    },
+    {
+      "ConcreteType": "Dynamo.Graph.Nodes.ZeroTouch.DSFunction, DynamoCore",
+      "NodeType": "FunctionNode",
+      "FunctionSignature": "DSCore.IO.File.FromPath@string",
+      "Id": "55043a07e27a5e3cba65d5c5e1e73c2e",
+      "Inputs": [
+        {
+          "Id": "3376fe07a0ff5e6fa87d1d7ce9cb4a4d",
+          "Name": "path",
+          "Description": "Path to the file.\n\nstring",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "2566a55c06eb5227b7e146b1523ac978",
+          "Name": "file",
+          "Description": "File object",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Auto",
+      "Description": "Creates a file object from a path."
+    },
+    {
+      "ConcreteType": "Dynamo.Graph.Nodes.ZeroTouch.DSFunction, DynamoCore",
+      "NodeType": "FunctionNode",
+      "FunctionSignature": "DSCore.IO.Image.ReadFromFile@System.IO.FileInfo",
+      "Id": "a257193c227150089f9aa10f9e08514c",
+      "Inputs": [
+        {
+          "Id": "569c5aa3fa785a88b0a330bac66678cd",
+          "Name": "file",
+          "Description": "File object to load image from.\n\nFileInfo",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "ebfeb4a941555a089fa9c3cf95bf89f2",
+          "Name": "image",
+          "Description": "Image",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Auto",
+      "Description": "Load a file as a bitmap."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.WatchImageCore, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "0537db99e36558bcb01052100b977de5",
+      "Inputs": [
+        {
+          "Id": "f57804bd8d4957beb47e2bc27e1e01b2",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "7cc4aa753cf153599696fe7842320a34",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Previews an image"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "qwen3.5:9b",
+      "Id": "3b799d23f6d453888641d49eeaece680",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "7eb8a710567d5836a4e1e208a50a4f71",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "Describe this image: what does it show and what elements can you see?",
+      "Id": "5c709e3a037855ec9fa451d14c7856b9",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "bb398e5b34c953db9e74063bde8d24f1",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": false,
+      "Id": "809ef743f49d5796aefa5dc462e33d60",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "9ba16da836795df892d9fab11fbaf072",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Image + prompt -> vision model in Ollama -> answer as text\n# Engine: CPython3 or PythonNet3\n# IN[0] image:  output of Image.ReadFromFile (a file from File.FromPath or a file path also work)\n# IN[1] prompt: question about the image, e.g. \"Describe this floor plan. How many rooms do you see?\"\n# IN[2] model:  a model that can see images, e.g. \"qwen3.5:9b\" or \"gemma4:12b\" (empty = qwen3.5:9b)\n# IN[3] run:    True sends the image and the prompt to the model\n# OUT:          the model's answer (text) -> Watch\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     Vision.ImageToText(Bitmap image, string prompt, string model = \"qwen3.5:9b\", bool run = false,\n# PORT:          bool think = false, int maxSide = 1024, string host = \"http://localhost:11434\",\n# PORT:          double timeoutSeconds = 300)\n# PORT: outputs  string \"answer\" (empty when run is false, like Ollama.Chat)\n# PORT: search   ollama, vision, image, describe, analyze, llm, ai\n# PORT: shared   ImageCodec.ToBase64Png, OllamaClient.Capabilities and OllamaClient.ChatWithImages (all in Core);\n# PORT:          the same code serves MarkObjects, ImageToImage and the active view analysis\nimport json\nimport os\nimport urllib.error\nimport urllib.request\n\nimport clr\nclr.AddReference(\"System.Drawing\")\nfrom System import Convert\nfrom System.IO import MemoryStream\nfrom System.Drawing import Bitmap, Color, Graphics, Rectangle\nfrom System.Drawing.Drawing2D import InterpolationMode, PixelOffsetMode\nfrom System.Drawing.Imaging import ImageFormat, PixelFormat\n\n# PORT: the constants below become optional parameters with the same default values\nOLLAMA = \"http://localhost:11434\"\nDEFAULT_MODEL = \"qwen3.5:9b\"\nMAX_SIDE = 1024      # longer side of the image sent to the model (px); for small text in drawings use 1536\nTHINK = False        # True: the model \"thinks\" first (sometimes more accurate, but several times slower)\nTIMEOUT = 300        # seconds; the first call loads the model into GPU memory\n\n\nclass OllamaError(Exception):\n    \"\"\"Error with a ready-to-read message for the user.\"\"\"\n    # PORT: internal OllamaException in Core; the node catches it and throws new Exception(message),\n    # PORT: so Dynamo shows the message as the node warning (see Ollama.Chat)\n\n\ndef load_image(value):\n    \"\"\"Returns a Bitmap from Image.ReadFromFile, from a File.FromPath file or from a file path.\"\"\"\n    # PORT: the C# parameter is typed System.Drawing.Bitmap, so Dynamo checks the type and the path and\n    # PORT: FileInfo branches below are not needed; only keep the null check with the same message\n    if value is None:\n        raise OllamaError(\"No image on IN[0]. Connect e.g. Image.ReadFromFile and check the node before it for warnings.\")\n    if hasattr(value, \"FullName\"):              # file (FileInfo) from File.FromPath\n        value = value.FullName\n    if isinstance(value, str):\n        path = value.strip().strip('\"')         # \"Copy as path\" in Windows Explorer adds quotes\n        if not os.path.isfile(path):\n            raise OllamaError(\"File not found: {}\".format(path))\n        try:\n            source = Bitmap(path)\n        except Exception:\n            raise OllamaError(\"Not an image file (PNG, JPG, BMP, GIF, TIFF): {}\".format(path))\n        try:\n            return Bitmap(source)               # copy in memory, so the file on disk stays unlocked\n        finally:\n            source.Dispose()\n    if not hasattr(value, \"Width\"):\n        raise OllamaError(\"IN[0] is not an image but {}.\".format(type(value).__name__))\n    return value\n\n\ndef image_to_base64(image):\n    \"\"\"Copy of the image on a white background, scaled down to MAX_SIDE, as PNG in base64 text.\"\"\"\n    # PORT: ImageCodec.ToBase64Png(Bitmap image, int maxSide) in Core. Same steps: never upscale,\n    # PORT: Format24bppRgb, Clear(White) for transparent images, HighQualityBicubic + PixelOffsetMode.HighQuality,\n    # PORT: PNG into a MemoryStream, Convert.ToBase64String; dispose everything with using\n    scale = min(1.0, float(MAX_SIDE) / max(image.Width, image.Height))\n    width = max(1, int(round(image.Width * scale)))\n    height = max(1, int(round(image.Height * scale)))\n    copy = Bitmap(width, height, PixelFormat.Format24bppRgb)\n    try:\n        g = Graphics.FromImage(copy)\n        try:\n            g.Clear(Color.White)                # transparent areas become white (the model could see black)\n            g.InterpolationMode = InterpolationMode.HighQualityBicubic\n            g.PixelOffsetMode = PixelOffsetMode.HighQuality\n            g.DrawImage(image, Rectangle(0, 0, width, height))\n        finally:\n            g.Dispose()\n        stream = MemoryStream()\n        try:\n            copy.Save(stream, ImageFormat.Png)\n            return Convert.ToBase64String(stream.ToArray())\n        finally:\n            stream.Dispose()\n    finally:\n        copy.Dispose()\n\n\ndef call_ollama(path, data, timeout):\n    \"\"\"Sends JSON to Ollama and returns its answer as a dictionary.\"\"\"\n    # PORT: reuse OllamaClient.Send in Core; it already maps 404, connection errors and\n    # PORT: timeouts to readable messages. Keep the texts of the messages below in the C# version\n    request = urllib.request.Request(\n        OLLAMA + path,\n        data=json.dumps(data).encode(\"utf-8\"),\n        headers={\"Content-Type\": \"application/json\"},\n    )\n    # ProxyHandler({}) = direct connection, bypassing a corporate proxy\n    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n    try:\n        with opener.open(request, timeout=timeout) as response:\n            return json.loads(response.read().decode(\"utf-8\"))\n    except urllib.error.HTTPError as ex:\n        if ex.code == 404:\n            raise OllamaError(\"Model '{0}' is not installed. Download it in a terminal: ollama pull {0}\".format(data[\"model\"]))\n        text = ex.read().decode(\"utf-8\", \"replace\")\n        try:\n            text = json.loads(text)[\"error\"]\n        except (ValueError, KeyError, TypeError):\n            pass\n        raise OllamaError(\"Ollama returned error {}: {}\".format(ex.code, text))\n    except urllib.error.URLError as ex:\n        raise OllamaError(\"Cannot connect to Ollama ({}). Is the Ollama app running?\".format(ex.reason))\n    except OSError as ex:\n        raise OllamaError(\"The model did not answer in time or the connection was closed: {}\".format(ex))\n\n\ndef check_model(model):\n    \"\"\"Stops when the model is not installed or cannot see images.\"\"\"\n    # PORT: OllamaClient.Capabilities(host, model) with a session cache; a missing \"capabilities\" field\n    # PORT: (old Ollama versions) must not block the call\n    capabilities = call_ollama(\"/api/show\", {\"model\": model}, 30).get(\"capabilities\")\n    if capabilities is not None and \"vision\" not in capabilities:\n        raise OllamaError(\"Model '{}' cannot see images (it supports: {}). Use e.g. qwen3.5:9b or gemma4:12b.\"\n                          .format(model, \", \".join(capabilities)))\n\n\nif len(IN) < 4:                 # PORT: Python only; a C# node always has all its parameters\n    OUT = \"This node needs 4 inputs: image, prompt, model, run. Add the missing ones with the + button.\"\nelif not IN[3]:\n    OUT = \"Set 'run' to True to send the image and the prompt to the model.\"   # PORT: return \"\" instead\nelse:\n    model = str(IN[2] or \"\").strip() or DEFAULT_MODEL\n    prompt = str(IN[1] or \"\").strip() or \"Describe in detail what you see in this image.\"   # PORT: same default\n    try:\n        image = load_image(IN[0])\n        check_model(model)\n        # PORT: OllamaClient.ChatWithImages(host, model, prompt, images, format: null, options, think, timeout)\n        # PORT: builds exactly this request; \"images\" is a JSON array of base64 strings inside the user message\n        data = {\n            \"model\": model,\n            # the image travels with the message: a list of images as base64 text\n            \"messages\": [{\"role\": \"user\", \"content\": prompt, \"images\": [image_to_base64(image)]}],\n            \"stream\": False,\n            \"think\": THINK,\n            # a 1024 px image takes roughly a thousand tokens, the rest is for the prompt and the answer;\n            # with THINK = True give it more, e.g. 16384\n            \"options\": {\"num_ctx\": 8192},\n        }\n        answer = call_ollama(\"/api/chat\", data, TIMEOUT)[\"message\"][\"content\"].strip()\n        OUT = answer or \"The model returned an empty answer. Try another prompt or model.\"   # PORT: throw this\n    except OllamaError as ex:\n        OUT = str(ex)            # PORT: throw new Exception(ex.Message) instead of returning the text\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "179c056a21f25a11ac134259e408c2f5",
+      "Inputs": [
+        {
+          "Id": "6ad71853a85e56f9b63af66b2e128f64",
+          "Name": "image",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "5e9b1e3d58bc5299b0897543e0bfca12",
+          "Name": "prompt",
+          "Description": "Input 1 (IN[1])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "d34692343c065dc2b3abd9a464e93845",
+          "Name": "model",
+          "Description": "Input 2 (IN[2])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "4be9dae312f058778baa04a3887d55ac",
+          "Name": "run",
+          "Description": "Input 3 (IN[3])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "81dafac03ea85dcc80cad08226d334f3",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "WatchWidth": 460.0,
+      "WatchHeight": 260.0,
+      "Id": "0305250680fe5359974bb4cf04d7f42a",
+      "NodeType": "ExtensionNode",
+      "Inputs": [
+        {
+          "Id": "eeceba5c095c52e18ce639398ff4d12a",
+          "Name": "",
+          "Description": "Node to show output from",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "3a2551d1d4565829af4ad85204c1fade",
+          "Name": "",
+          "Description": "Node output",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualizes a node's output"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "Make it black and white and mark the entrance door in red.",
+      "Id": "838ebbfc3e76586f9ba532f217460290",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "bfac9020b55a5973b1dd5ad71c143574",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": false,
+      "Id": "f2b2f5a1deb456eaa16f3e56a8ca6e0c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "3260b2f9d1375b798e0088c36feaaf61",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Image + any prompt -> vision model in Ollama plans an edit -> new image\n# Engine: CPython3 or PythonNet3\n# Ollama cannot paint pixels, so the model answers with a list of operations (JSON):\n# filters (grayscale, blur, brightness...), drawings (boxes, arrows, text...) and crop, rotate, flip.\n# This node carries them out on a full-resolution copy of the image.\n# IN[0] image:  output of Image.ReadFromFile (a file from File.FromPath or a file path also work)\n# IN[1] prompt: what to do, e.g. \"make it black and white and circle the entrance door in red\"\n# IN[2] model:  a model that can see images, e.g. \"qwen3.5:9b\" or \"gemma4:12b\" (empty = qwen3.5:9b)\n# IN[3] run:    True sends the image to the model; False shows the image unchanged\n# OUT:          new image (System.Drawing.Bitmap) -> Watch Image\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     Vision.ImageToImage(Bitmap image, string prompt, string model = \"qwen3.5:9b\", bool run = false,\n# PORT:          bool showPlan = false, int maxSide = 1024, string host = \"http://localhost:11434\",\n# PORT:          double timeoutSeconds = 300)\n# PORT: outputs  [MultiReturn] image (Bitmap), plan (string), operations (string: the operations as JSON)\n# PORT:          Python has one OUT, so the plan is drawn under the image; in C# it is its own output and\n# PORT:          the strip under the image is optional (showPlan, default false)\n# PORT: search   ollama, vision, edit, image, filter, annotate, draw\n# PORT: layout   Core/ImageEditing: ImageOperation (one parsed operation), OperationParser (parse_answer and\n# PORT:          read_operation), Filters (run_filter and helpers), Drawing (draw and helpers), ImageEditor (edit,\n# PORT:          transform, add_strip). Shared with the other nodes: ImageCodec, OllamaClient, CoordinateFormat, Prompts\nimport base64\nimport json\nimport math\nimport os\nimport urllib.error\nimport urllib.request\n\nimport clr\nclr.AddReference(\"System.Drawing\")\nfrom System import Array, Byte, Convert\nfrom System.IO import MemoryStream\nfrom System.Runtime.InteropServices import Marshal\nfrom System.Drawing import (Bitmap, Brushes, Color, ColorTranslator, Font, FontStyle, Graphics, GraphicsUnit,\n                            Pen, PointF, Rectangle, RectangleF, RotateFlipType, SolidBrush)\nfrom System.Drawing.Drawing2D import (CompositingMode, InterpolationMode, LineCap, LineJoin, PixelOffsetMode,\n                                      SmoothingMode, WrapMode)\nfrom System.Drawing.Imaging import ColorMatrix, ImageAttributes, ImageFormat, ImageLockMode, PixelFormat\nfrom System.Drawing.Text import TextRenderingHint\n\n# PORT: OLLAMA, DEFAULT_MODEL, MAX_SIDE and TIMEOUT become optional parameters with the same defaults;\n# PORT: SHOW_PLAN becomes showPlan with default false, because in C# the plan has its own output\nOLLAMA = \"http://localhost:11434\"\nDEFAULT_MODEL = \"qwen3.5:9b\"\nMAX_SIDE = 1024      # longer side of the image sent to the model (px); edits are made on the original\nTIMEOUT = 300        # seconds; the first call loads the model into GPU memory\nSHOW_PLAN = True     # adds a strip under the image with the model's one-sentence plan\nARGB = PixelFormat.Format32bppArgb\n\n# PORT: the operation names are the contract with the model (prompt, schema enum, parser): keep them\n# PORT: as they are; in C# map them to an enum ImageOperationKind with a name table\nOPERATIONS = [\"grayscale\", \"invert\", \"sepia\", \"brightness\", \"contrast\", \"black_white\", \"blur\", \"pixelate\",\n              \"tint\", \"rectangle\", \"ellipse\", \"highlight\", \"label\", \"line\", \"arrow\", \"polygon\", \"text\",\n              \"point\", \"crop\", \"rotate\", \"flip_horizontal\", \"flip_vertical\"]\nFILTERS = {\"grayscale\", \"invert\", \"sepia\", \"brightness\", \"contrast\", \"black_white\", \"blur\", \"pixelate\", \"tint\"}\nTRANSFORMS = {\"crop\", \"rotate\", \"flip_horizontal\", \"flip_vertical\"}\n\n# PORT: move to Prompts in Core as one constant; keep the wording, the schema and the parser rely on it\nINSTRUCTION = \"\"\"You edit images with drawing and filter operations.\nLook at the image and turn this request into operations: {request}\n\nReply with JSON only: {{\"plan\": \"one short sentence: what you will change\", \"operations\": [...]}}\nEvery operation has \"op\" and only the fields it needs:\n- grayscale, invert, sepia, blur, pixelate: whole image, or only inside {box_key}. amount 1-100 = strength.\n- brightness, contrast: amount -100 to 100, optional {box_key}.\n- black_white: amount 1-100 = threshold, optional {box_key}.\n- tint: color over the whole image or {box_key}, amount 1-100 = opacity.\n- rectangle, ellipse: {box_key}, color, width, fill (true = semi-transparent fill).\n- highlight: {box_key}, color (like a highlighter pen).\n- label: {box_key}, text, color (a box with a name tag, use it to mark objects).\n- line, arrow: points (2 or more, the arrow head is at the last point), color, width.\n- polygon: points (3 or more), color, width, fill.\n- text: points (1 point = top left corner of the text), text, color, amount 5-100 = size.\n- point: points (1 or more), color, text (optional).\n- crop: {box_key}. rotate: amount 90, 180 or 270 (clockwise). flip_horizontal, flip_vertical.\nCoordinates are integers from 0 to 1000 relative to the image width and height, 0,0 is the top left corner.\n{box_key} is {box_order}, points are [[{point_order}], ...].\nColors are names or hex codes, e.g. \"red\" or \"#FF8800\". width 1-20, default 3.\nUse as few operations as needed. Write all text in the language of the request.\"\"\"\n\n\nclass OllamaError(ValueError):\n    \"\"\"Error with a ready-to-read message; Dynamo shows it as a warning on the node.\"\"\"\n    # PORT: internal OllamaException; the node catches it and throws new Exception(message)\n\n\n# ------------------------------------------------------------------ talking to Ollama\n\ndef coordinate_format(model):\n    \"\"\"Box key and number order the model family was trained with (scale 0-1000).\"\"\"\n    # PORT: CoordinateFormat.ForModel(model) in Core, the same rule as in MarkObjects, plus the point order\n    if \"gemma\" in model.lower():\n        return {\"box_key\": \"box_2d\", \"box_order\": \"[y_min, x_min, y_max, x_max]\", \"point_order\": \"y, x\",\n                \"box_index\": (1, 0, 3, 2), \"point_index\": (1, 0)}\n    return {\"box_key\": \"bbox_2d\", \"box_order\": \"[x_min, y_min, x_max, y_max]\", \"point_order\": \"x, y\",\n            \"box_index\": (0, 1, 2, 3), \"point_index\": (0, 1)}\n\n\ndef schema(box_key):\n    \"\"\"Answer shape that Ollama forces on the model (the format field): pure JSON, nothing around it.\"\"\"\n    # PORT: JsonObject in Prompts; keep the property order (op first, then the box key, points, text, color,\n    # PORT: width, fill, amount; plan before operations), because the model writes the keys in that order\n    def numbers(count):\n        return {\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"minItems\": count, \"maxItems\": count}\n    operation = {\"type\": \"object\", \"required\": [\"op\"], \"properties\": {\n        \"op\": {\"type\": \"string\", \"enum\": OPERATIONS},\n        box_key: numbers(4),\n        \"points\": {\"type\": \"array\", \"items\": numbers(2), \"maxItems\": 50},\n        \"text\": {\"type\": \"string\"},\n        \"color\": {\"type\": \"string\"},\n        \"width\": {\"type\": \"number\"},\n        \"fill\": {\"type\": \"boolean\"},\n        \"amount\": {\"type\": \"number\"}}}\n    return {\"type\": \"object\", \"required\": [\"plan\", \"operations\"], \"properties\": {\n        \"plan\": {\"type\": \"string\"},\n        \"operations\": {\"type\": \"array\", \"items\": operation, \"maxItems\": 40}}}\n\n\ndef load_image(value):\n    \"\"\"Returns a Bitmap from Image.ReadFromFile, from a File.FromPath file or from a file path.\"\"\"\n    # PORT: typed Bitmap parameter in C#; only the null check stays (same message)\n    if value is None:\n        raise OllamaError(\"No image on IN[0]. Connect e.g. Image.ReadFromFile and check the node before it for warnings.\")\n    if hasattr(value, \"FullName\"):              # file (FileInfo) from File.FromPath\n        value = value.FullName\n    if isinstance(value, str):\n        path = value.strip().strip('\"')         # \"Copy as path\" in Windows Explorer adds quotes\n        if not os.path.isfile(path):\n            raise OllamaError(\"File not found: {}\".format(path))\n        try:\n            source = Bitmap(path)\n        except Exception:\n            raise OllamaError(\"Not an image file (PNG, JPG, BMP, GIF, TIFF): {}\".format(path))\n        try:\n            return Bitmap(source)               # copy in memory, so the file on disk stays unlocked\n        finally:\n            source.Dispose()\n    if not hasattr(value, \"Width\"):\n        raise OllamaError(\"IN[0] is not an image but {}.\".format(type(value).__name__))\n    return value\n\n\ndef image_to_base64(image):\n    \"\"\"Copy of the image on a white background, scaled down to MAX_SIDE, as PNG in base64 text.\"\"\"\n    # PORT: ImageCodec.ToBase64Png in Core (same function as in ImageToText)\n    scale = min(1.0, float(MAX_SIDE) / max(image.Width, image.Height))\n    width = max(1, int(round(image.Width * scale)))\n    height = max(1, int(round(image.Height * scale)))\n    copy = Bitmap(width, height, PixelFormat.Format24bppRgb)\n    try:\n        g = Graphics.FromImage(copy)\n        try:\n            g.Clear(Color.White)                # transparent areas become white (the model could see black)\n            g.InterpolationMode = InterpolationMode.HighQualityBicubic\n            g.PixelOffsetMode = PixelOffsetMode.HighQuality\n            g.DrawImage(image, Rectangle(0, 0, width, height))\n        finally:\n            g.Dispose()\n        stream = MemoryStream()\n        try:\n            copy.Save(stream, ImageFormat.Png)\n            return Convert.ToBase64String(stream.ToArray())\n        finally:\n            stream.Dispose()\n    finally:\n        copy.Dispose()\n\n\ndef call_ollama(path, data, timeout):\n    \"\"\"Sends JSON to Ollama and returns its answer as a dictionary.\"\"\"\n    # PORT: OllamaClient.Send in Core (see ImageToText); keep the message texts\n    request = urllib.request.Request(\n        OLLAMA + path,\n        data=json.dumps(data).encode(\"utf-8\"),\n        headers={\"Content-Type\": \"application/json\"},\n    )\n    # ProxyHandler({}) = direct connection, bypassing a corporate proxy\n    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n    try:\n        with opener.open(request, timeout=timeout) as response:\n            return json.loads(response.read().decode(\"utf-8\"))\n    except urllib.error.HTTPError as ex:\n        if ex.code == 404:\n            raise OllamaError(\"Model '{0}' is not installed. Download it in a terminal: ollama pull {0}\".format(data[\"model\"]))\n        text = ex.read().decode(\"utf-8\", \"replace\")\n        try:\n            text = json.loads(text)[\"error\"]\n        except (ValueError, KeyError, TypeError):\n            pass\n        raise OllamaError(\"Ollama returned error {}: {}\".format(ex.code, text))\n    except urllib.error.URLError as ex:\n        raise OllamaError(\"Cannot connect to Ollama ({}). Is the Ollama app running?\".format(ex.reason))\n    except OSError as ex:\n        raise OllamaError(\"The model did not answer in time or the connection was closed: {}\".format(ex))\n\n\ndef check_model(model):\n    \"\"\"Stops when the model is not installed or cannot see images.\"\"\"\n    # PORT: OllamaClient.Capabilities in Core (cached), same rule as in ImageToText\n    capabilities = call_ollama(\"/api/show\", {\"model\": model}, 30).get(\"capabilities\")\n    if capabilities is not None and \"vision\" not in capabilities:\n        raise OllamaError(\"Model '{}' cannot see images (it supports: {}). Use e.g. qwen3.5:9b or gemma4:12b.\"\n                          .format(model, \", \".join(capabilities)))\n\n\n# ------------------------------------------------------------------ reading the model's answer\n\ndef parse_answer(text, fmt):\n    \"\"\"Returns (plan, operations); coordinates become fractions 0-1 of the image size.\"\"\"\n    # PORT: OperationParser.Parse(string json, CoordinateFormat format) -> (string plan, List<ImageOperation>).\n    # PORT: Keep every tolerance rule: one scale for the whole answer (all numbers <= 1 -> fractions, else 0-1000),\n    # PORT: unknown \"op\" values and broken items are skipped, an answer that is not JSON gives the error below\n    try:\n        answer = json.loads(text)\n        items = answer[\"operations\"]\n        plan = str(answer.get(\"plan\") or \"\").strip()\n    except (ValueError, KeyError, TypeError, AttributeError):\n        raise OllamaError(\"The model did not return valid JSON (the answer may be cut off), try a simpler prompt. \"\n                          \"Start of the answer: \" + text[:200])\n    found = []\n    for item in items if isinstance(items, list) else []:\n        if isinstance(item, dict):\n            points = item.get(\"points\")\n            lists = [item.get(fmt[\"box_key\"])] + (points if isinstance(points, list) else [])\n            found += [v for numbers in lists if isinstance(numbers, list)\n                      for v in numbers if isinstance(v, (int, float))]\n    scale = 1.0 if found and max(found) <= 1.0 else 1000.0     # some models answer with fractions 0-1\n    operations = [op for op in (read_operation(item, fmt, scale) for item in items) if op] if isinstance(items, list) else []\n    return plan, operations\n\n\ndef read_operation(item, fmt, scale):\n    \"\"\"One operation with the box and points as fractions 0-1, or None when it cannot be used.\"\"\"\n    # PORT: ImageOperation record: Kind, Box (x1, y1, x2, y2 in 0-1 or null), Points (list of x, y in 0-1),\n    # PORT: Text, Color (raw string), Width (double?), Fill (bool), Amount (double?); null means \"not given\",\n    # PORT: because every operation has its own default (see run_filter and draw)\n    if not isinstance(item, dict) or item.get(\"op\") not in OPERATIONS:\n        return None\n\n    def unit(value):\n        return min(max(float(value) / scale, 0.0), 1.0)\n\n    def number(key):\n        try:\n            return float(item[key])\n        except (KeyError, TypeError, ValueError):\n            return None\n\n    box = None\n    try:\n        raw = [item[fmt[\"box_key\"]][i] for i in fmt[\"box_index\"]]   # always x1, y1, x2, y2 after this\n        x1, x2 = sorted((unit(raw[0]), unit(raw[2])))\n        y1, y2 = sorted((unit(raw[1]), unit(raw[3])))\n        if x2 - x1 > 0.002 and y2 - y1 > 0.002:\n            box = (x1, y1, x2, y2)\n    except (KeyError, TypeError, ValueError, IndexError):\n        pass\n    points, given = [], item.get(\"points\")\n    for p in given if isinstance(given, list) else []:\n        try:\n            points.append((unit(p[fmt[\"point_index\"][0]]), unit(p[fmt[\"point_index\"][1]])))\n        except (TypeError, ValueError, IndexError, KeyError):\n            pass\n    return {\"op\": item[\"op\"], \"box\": box, \"points\": points, \"text\": str(item.get(\"text\") or \"\").strip(),\n            \"color\": item.get(\"color\"), \"width\": number(\"width\"), \"fill\": item.get(\"fill\") is True,\n            \"amount\": number(\"amount\")}\n\n\ndef parse_color(value, default):\n    \"\"\"Color from a name (\"red\", \"light blue\") or a hex code (\"#FF8800\", \"FF8800\").\"\"\"\n    # PORT: ColorTranslator.FromHtml inside try/catch, with the same clean-up (no spaces, lower case, \"#\" added\n    # PORT: to 6 hex digits) and the same fallbacks; alpha is always 255\n    text = str(value or \"\").strip().replace(\" \", \"\").lower()\n    if not text:\n        return default\n    if len(text) == 6 and all(c in \"0123456789abcdef\" for c in text):\n        text = \"#\" + text\n    try:\n        color = ColorTranslator.FromHtml(text)\n    except Exception:\n        return default\n    if color.IsEmpty or (color.ToArgb() == 0 and text != \"black\"):\n        return default\n    return Color.FromArgb(255, color.R, color.G, color.B)\n\n\n# ------------------------------------------------------------------ filters (whole image or one box)\n\ndef to_bytes(bmp):\n    \"\"\"Pixels of a 32-bit image as Python bytes: B, G, R, A, B, G, R, A, ...\"\"\"\n    # PORT: do not port the base64 bridge (a Python workaround): LockBits + Marshal.Copy into a byte[]\n    # PORT: (or Span<byte> over Scan0) is enough in C#, the B, G, R, A byte order stays the same\n    data = bmp.LockBits(Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, ARGB)\n    try:\n        buffer = Array.CreateInstance(Byte, data.Stride * bmp.Height)\n        Marshal.Copy(data.Scan0, buffer, 0, buffer.Length)\n    finally:\n        bmp.UnlockBits(data)\n    return base64.b64decode(Convert.ToBase64String(buffer))   # fast bridge from .NET bytes to Python\n\n\ndef from_bytes(raw, width, height):\n    \"\"\"New 32-bit image from Python bytes: B, G, R, A, ...\"\"\"\n    result = Bitmap(width, height, ARGB)\n    data = result.LockBits(Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, ARGB)\n    try:\n        buffer = Convert.FromBase64String(base64.b64encode(raw).decode(\"ascii\"))\n        Marshal.Copy(buffer, 0, data.Scan0, buffer.Length)\n    finally:\n        result.UnlockBits(data)\n    return result\n\n\ndef map_channels(bmp, blue, green=None, red=None):\n    \"\"\"Applies 256-value lookup tables to the color channels and keeps alpha; one table = all channels.\"\"\"\n    # PORT: one loop over the byte[] with three byte[256] tables; alpha (every 4th byte) untouched\n    raw = to_bytes(bmp)\n    new = bytearray(raw)\n    new[0::4] = raw[0::4].translate(blue)\n    new[1::4] = raw[1::4].translate(green or blue)\n    new[2::4] = raw[2::4].translate(red or blue)\n    return from_bytes(bytes(new), bmp.Width, bmp.Height)\n\n\ndef table(function):\n    return bytes(min(255, max(0, int(round(function(v))))) for v in range(256))\n\n\ndef draw_with_matrix(target, source, rows):\n    \"\"\"Draws source over target (same size) through a 5 x 5 color matrix.\"\"\"\n    # PORT: same ColorMatrix + ImageAttributes code; set the matrix through the float[][] constructor\n    matrix = ColorMatrix()\n    for i, row in enumerate(rows):\n        for j, value in enumerate(row):\n            setattr(matrix, \"Matrix{}{}\".format(i, j), float(value))\n    attributes = ImageAttributes()\n    attributes.SetColorMatrix(matrix)\n    g = Graphics.FromImage(target)\n    try:\n        g.DrawImage(source, Rectangle(0, 0, target.Width, target.Height),\n                    0, 0, source.Width, source.Height, GraphicsUnit.Pixel, attributes)\n    finally:\n        g.Dispose()\n        attributes.Dispose()\n    return target\n\n\ndef gray_of(bmp):\n    rows = [[0.299] * 3 + [0, 0], [0.587] * 3 + [0, 0], [0.114] * 3 + [0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]]\n    return draw_with_matrix(Bitmap(bmp.Width, bmp.Height, ARGB), bmp, rows)\n\n\ndef blend(original, processed, strength):\n    \"\"\"processed laid over original with opacity strength 0-1.\"\"\"\n    # PORT: same idea; in C# a byte[] lerp per channel is simpler and exact\n    if strength >= 0.999:\n        return processed\n    rows = [[1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, strength, 0], [0, 0, 0, 0, 1]]\n    return draw_with_matrix(original.Clone(Rectangle(0, 0, original.Width, original.Height), ARGB), processed, rows)\n\n\ndef resize(bmp, width, height, mode):\n    # PORT: only blur uses it; WrapMode.TileFlipXY prevents dark edges in GDI+ on Windows\n    result = Bitmap(max(1, int(width)), max(1, int(height)), ARGB)\n    attributes = ImageAttributes()\n    attributes.SetWrapMode(WrapMode.TileFlipXY)       # no dark seams at the edges\n    g = Graphics.FromImage(result)\n    try:\n        g.InterpolationMode = mode\n        g.PixelOffsetMode = PixelOffsetMode.Half\n        g.DrawImage(bmp, Rectangle(0, 0, result.Width, result.Height),\n                    0, 0, bmp.Width, bmp.Height, GraphicsUnit.Pixel, attributes)\n    finally:\n        g.Dispose()\n        attributes.Dispose()\n    return result\n\n\ndef mosaic(bmp, block):\n    \"\"\"Pixelation: every block gets the average of 3 x 3 samples taken inside it.\"\"\"\n    # PORT: in C# average every pixel of the block (the 3 x 3 samples only keep Python fast);\n    # PORT: keep the block edges: xs/ys rounded from c * width / cols, so blocks tile the image exactly\n    width, height = bmp.Width, bmp.Height\n    cols, rows = max(1, int(math.ceil(width / block))), max(1, int(math.ceil(height / block)))\n    xs = [int(round(c * width / float(cols))) for c in range(cols + 1)]\n    ys = [int(round(r * height / float(rows))) for r in range(rows + 1)]\n    raw, lines = to_bytes(bmp), []\n    for r in range(rows):\n        y0, y1, line = ys[r], ys[r + 1], bytearray()\n        for c in range(cols):\n            x0, x1, total = xs[c], xs[c + 1], [0, 0, 0, 0]\n            for y in (y0 + (y1 - y0) // 6, (y0 + y1) // 2, y1 - 1 - (y1 - y0) // 6):\n                for x in (x0 + (x1 - x0) // 6, (x0 + x1) // 2, x1 - 1 - (x1 - x0) // 6):\n                    i = (y * width + x) * 4\n                    for k in range(4):\n                        total[k] += raw[i + k]\n            line += bytes(t // 9 for t in total) * (x1 - x0)\n        lines.append(bytes(line) * (y1 - y0))\n    return from_bytes(b\"\".join(lines), width, height)\n\n\ndef run_filter(bmp, op):\n    # PORT: Filters.Apply(Bitmap, ImageOperation). Keep the defaults and ranges exactly:\n    # PORT: grayscale/invert/sepia strength = amount (default 100), brightness/contrast amount -100..100\n    # PORT: (default 30), black_white threshold amount 1..100 (default 50), blur/pixelate strength 1..100\n    # PORT: (default 50), tint opacity 1..100 (default 35, default color blue). Blur: in C# a box or Gaussian\n    # PORT: blur on the byte[] with radius ~ strength is better than the downscale trick used here\n    name, amount = op[\"op\"], op[\"amount\"]\n    strength = min(max((100.0 if amount is None else amount) / 100.0, 0.0), 1.0)\n    if name == \"grayscale\":\n        return blend(bmp, gray_of(bmp), strength)\n    if name == \"invert\":\n        return blend(bmp, map_channels(bmp, table(lambda v: 255 - v)), strength)\n    if name == \"sepia\":\n        tones = map_channels(gray_of(bmp), table(lambda v: v * 0.72), table(lambda v: v * 0.93 + 10),\n                             table(lambda v: v * 1.07 + 20))\n        return blend(bmp, tones, strength)\n    if name == \"brightness\":\n        shift = 2.55 * min(max(30.0 if amount is None else amount, -100.0), 100.0)\n        return map_channels(bmp, table(lambda v: v + shift))\n    if name == \"contrast\":\n        factor = (100.0 + min(max(30.0 if amount is None else amount, -100.0), 100.0)) / 100.0\n        return map_channels(bmp, table(lambda v: (v - 128) * factor + 128))\n    if name == \"black_white\":\n        limit = 2.55 * min(max(50.0 if amount is None else amount, 1.0), 100.0)\n        return map_channels(gray_of(bmp), table(lambda v: 255 if v > limit else 0))\n    soft = min(max(50.0 if amount is None else amount, 1.0), 100.0) / 100.0\n    if name == \"blur\":\n        factor = 2.0 + 18.0 * soft\n        small = resize(bmp, bmp.Width / factor, bmp.Height / factor, InterpolationMode.HighQualityBilinear)\n        return resize(small, bmp.Width, bmp.Height, InterpolationMode.HighQualityBicubic)\n    if name == \"pixelate\":\n        return mosaic(bmp, max(2.0, max(bmp.Width, bmp.Height) * (0.015 + 0.135 * soft)))   # 50 = 12 blocks\n    if name == \"tint\":\n        color = parse_color(op[\"color\"], Color.Blue)\n        alpha = int(round(255 * min(max(35.0 if amount is None else amount, 1.0), 100.0) / 100.0))\n        result = bmp.Clone(Rectangle(0, 0, bmp.Width, bmp.Height), ARGB)\n        g = Graphics.FromImage(result)\n        brush = SolidBrush(Color.FromArgb(alpha, color.R, color.G, color.B))\n        try:\n            g.FillRectangle(brush, 0, 0, result.Width, result.Height)\n        finally:\n            brush.Dispose()\n            g.Dispose()\n        return result\n    return bmp\n\n\ndef pixel_rect(box, width, height):\n    # PORT: keep the clamping: at least 1 pixel, never outside the image\n    x1, y1, x2, y2 = box\n    left = min(int(round(x1 * width)), width - 1)\n    top = min(int(round(y1 * height)), height - 1)\n    right = min(max(int(round(x2 * width)), left + 1), width)\n    bottom = min(max(int(round(y2 * height)), top + 1), height)\n    return Rectangle(left, top, right - left, bottom - top)\n\n\ndef in_region(bmp, box, function):\n    \"\"\"Runs a filter on the whole image, or only inside the box.\"\"\"\n    # PORT: same approach (Clone the box, filter it, draw it back); keep SetClip before SourceCopy\n    if box is None:\n        result = function(bmp)\n        if result is not bmp:\n            bmp.Dispose()\n        return result\n    rect = pixel_rect(box, bmp.Width, bmp.Height)\n    part = function(bmp.Clone(rect, ARGB))\n    g = Graphics.FromImage(bmp)\n    try:\n        g.SetClip(rect)                                   # replace pixels only inside the box\n        g.CompositingMode = CompositingMode.SourceCopy\n        g.DrawImage(part, rect.X, rect.Y, rect.Width, rect.Height)\n    finally:\n        g.Dispose()\n        part.Dispose()\n    return bmp\n\n\n# ------------------------------------------------------------------ drawings\n\ndef make_pen(color, width):\n    pen = Pen(color, float(width))\n    pen.LineJoin = LineJoin.Round\n    pen.StartCap = LineCap.Round\n    pen.EndCap = LineCap.Round\n    return pen\n\n\ndef fill_shape(g, color, alpha, shape, *args):\n    brush = SolidBrush(Color.FromArgb(alpha, color.R, color.G, color.B))\n    try:\n        getattr(g, shape)(brush, *args)\n    finally:\n        brush.Dispose()\n\n\ndef draw_text(g, text, font, color, x, y, width, height):\n    \"\"\"Text with a contrasting half-transparent background, kept inside the image.\"\"\"\n    size = g.MeasureString(text, font)\n    w, h = size.Width + 8.0, size.Height + 4.0\n    x, y = max(0.0, min(x, width - w)), max(0.0, min(y, height - h))\n    dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 140\n    background = Color.FromArgb(255, 255, 255) if dark else Color.FromArgb(0, 0, 0)\n    fill_shape(g, background, 170, \"FillRectangle\", float(x), float(y), float(w), float(h))\n    brush = SolidBrush(color)\n    try:\n        g.DrawString(text, font, brush, float(x + 4), float(y + 2))\n    finally:\n        brush.Dispose()\n\n\ndef draw_tag(g, text, font, color, x, y, width):\n    \"\"\"Name tag on a colored strip above the point (x, y), or below it at the top edge.\"\"\"\n    size = g.MeasureString(text, font)\n    w, h = int(size.Width) + 6, int(size.Height) + 2\n    x = max(0, min(int(x), width - w))\n    y = int(y) - h if int(y) >= h else int(y)\n    fill_shape(g, color, 255, \"FillRectangle\", x, y, w, h)\n    g.DrawString(text, font, Brushes.White, float(x + 3), float(y + 1))\n\n\ndef draw(g, op, width, height):\n    \"\"\"Draws one operation; returns 1 when something was drawn, 0 when the operation was incomplete.\"\"\"\n    # PORT: Drawing.Draw(Graphics, ImageOperation, int width, int height) -> bool. Sizes follow the longer image\n    # PORT: side: pen max(2, (width or 3) * side / 1000); label font max(12, side / 45); text font\n    # PORT: max(10, side * amount / 1000) with amount 5..100 (default 25); point radius max(4, side * 0.008) and\n    # PORT: its font max(12, side / 50); fill alpha 70, highlight alpha 90, text background alpha 170.\n    # PORT: Default colors: highlight yellow, text black, everything else red. using for every Pen, Brush, Font\n    name, box, points, side = op[\"op\"], op[\"box\"], op[\"points\"], max(width, height)\n    defaults = {\"highlight\": Color.Yellow, \"text\": Color.Black}\n    color = parse_color(op[\"color\"], defaults.get(name, Color.Red))\n    pen_width = max(2.0, (op[\"width\"] or 3.0) * side / 1000.0)\n    xy = [PointF(x * width, y * height) for x, y in points]\n    if name in (\"rectangle\", \"ellipse\", \"highlight\", \"label\"):\n        if box is None:\n            return 0\n        rect = pixel_rect(box, width, height)\n        if name == \"highlight\":\n            fill_shape(g, color, 90, \"FillRectangle\", rect)\n            return 1\n        shape = \"Ellipse\" if name == \"ellipse\" else \"Rectangle\"\n        if op[\"fill\"]:\n            fill_shape(g, color, 70, \"Fill\" + shape, rect)\n        pen = make_pen(color, pen_width)\n        try:\n            getattr(g, \"Draw\" + shape)(pen, rect)\n        finally:\n            pen.Dispose()\n        if name == \"label\":\n            font = Font(\"Segoe UI\", float(max(12, round(side / 45.0))), FontStyle.Bold, GraphicsUnit.Pixel)\n            draw_tag(g, op[\"text\"] or \"?\", font, color, rect.X, rect.Y, width)\n            font.Dispose()\n        return 1\n    if name in (\"line\", \"arrow\") and len(xy) >= 2:\n        if name == \"arrow\":\n            tip, before = xy[-1], xy[-2]\n            dx, dy = tip.X - before.X, tip.Y - before.Y\n            length = math.hypot(dx, dy) or 1.0\n            ux, uy = dx / length, dy / length\n            head = max(pen_width * 4.0, side * 0.02)\n            base = PointF(tip.X - ux * head, tip.Y - uy * head)\n            wing = head * 0.55\n            fill_shape(g, color, 255, \"FillPolygon\", Array[PointF]([\n                tip, PointF(base.X - uy * wing, base.Y + ux * wing), PointF(base.X + uy * wing, base.Y - ux * wing)]))\n            xy = xy[:-1] + [base]\n        pen = make_pen(color, pen_width)\n        try:\n            g.DrawLines(pen, Array[PointF](xy))\n        finally:\n            pen.Dispose()\n        return 1\n    if name == \"polygon\" and len(xy) >= 3:\n        if op[\"fill\"]:\n            fill_shape(g, color, 70, \"FillPolygon\", Array[PointF](xy))\n        pen = make_pen(color, pen_width)\n        try:\n            g.DrawPolygon(pen, Array[PointF](xy))\n        finally:\n            pen.Dispose()\n        return 1\n    if name == \"text\" and xy and op[\"text\"]:\n        size = max(10.0, side * min(max(25.0 if op[\"amount\"] is None else op[\"amount\"], 5.0), 100.0) / 1000.0)\n        font = Font(\"Segoe UI\", float(size), FontStyle.Bold, GraphicsUnit.Pixel)\n        draw_text(g, op[\"text\"], font, color, xy[0].X, xy[0].Y, width, height)\n        font.Dispose()\n        return 1\n    if name == \"point\" and xy:\n        radius = max(4.0, side * 0.008)\n        font = Font(\"Segoe UI\", float(max(12, round(side / 50.0))), FontStyle.Bold, GraphicsUnit.Pixel)\n        outline = make_pen(Color.White, max(1.5, radius / 3.0))\n        try:\n            for p in xy:\n                fill_shape(g, color, 255, \"FillEllipse\", p.X - radius, p.Y - radius, 2 * radius, 2 * radius)\n                g.DrawEllipse(outline, p.X - radius, p.Y - radius, 2 * radius, 2 * radius)\n                if op[\"text\"]:\n                    draw_text(g, op[\"text\"], font, color, p.X + radius + 4, p.Y - font.Size * 0.7, width, height)\n        finally:\n            outline.Dispose()\n            font.Dispose()\n        return 1\n    return 0\n\n\n# ------------------------------------------------------------------ carrying out the plan\n\ndef transform(bmp, operations):\n    \"\"\"Crop, rotate and flip go last, so all coordinates refer to the original image.\"\"\"\n    # PORT: keep the order rule: filters and drawings in the given order first, then the last crop, then\n    # PORT: rotations and flips in the given order (Bitmap.RotateFlip); rotate snaps to 90 degree steps\n    done = 0\n    crops = [op for op in operations if op[\"op\"] == \"crop\" and op[\"box\"]]\n    if crops:\n        part = bmp.Clone(pixel_rect(crops[-1][\"box\"], bmp.Width, bmp.Height), ARGB)\n        bmp.Dispose()\n        bmp, done = part, 1\n    turns = {1: RotateFlipType.Rotate90FlipNone, 2: RotateFlipType.Rotate180FlipNone,\n             3: RotateFlipType.Rotate270FlipNone}\n    for op in operations:\n        if op[\"op\"] == \"rotate\":\n            quarter = int(round((90.0 if op[\"amount\"] is None else op[\"amount\"]) / 90.0)) % 4\n            if quarter:\n                bmp.RotateFlip(turns[quarter])\n                done += 1\n        elif op[\"op\"] == \"flip_horizontal\":\n            bmp.RotateFlip(RotateFlipType.RotateNoneFlipX)\n            done += 1\n        elif op[\"op\"] == \"flip_vertical\":\n            bmp.RotateFlip(RotateFlipType.RotateNoneFlipY)\n            done += 1\n    return bmp, done\n\n\ndef edit(image, operations):\n    \"\"\"Returns (new image, number of operations carried out).\"\"\"\n    # PORT: ImageEditor.Apply(Bitmap, IReadOnlyList<ImageOperation>) -> (Bitmap, int applied); start from a\n    # PORT: 32 bpp ARGB copy, never draw on the input Bitmap\n    result = image.Clone(Rectangle(0, 0, image.Width, image.Height), ARGB)\n    width, height, done = result.Width, result.Height, 0\n    for op in operations:\n        if op[\"op\"] in FILTERS:\n            result = in_region(result, op[\"box\"], lambda bmp, op=op: run_filter(bmp, op))\n            done += 1\n        elif op[\"op\"] not in TRANSFORMS:\n            g = Graphics.FromImage(result)\n            try:\n                g.SmoothingMode = SmoothingMode.AntiAlias\n                g.TextRenderingHint = TextRenderingHint.AntiAlias\n                done += draw(g, op, width, height)\n            finally:\n                g.Dispose()\n    result, moved = transform(result, operations)\n    return result, done + moved\n\n\ndef add_strip(bmp, text):\n    \"\"\"Dark strip under the image with a line of text (wrapped to the image width).\"\"\"\n    # PORT: only when showPlan is true, or when nothing was applied (then also\n    # PORT: DynamoServices.LogWarningMessageEvents.OnLogWarningMessage(\"No changes made. \" + plan))\n    width = bmp.Width\n    font = Font(\"Segoe UI\", float(max(12, round(width / 60.0))), FontStyle.Regular, GraphicsUnit.Pixel)\n    pad = int(font.Size * 0.6)\n    g = Graphics.FromImage(bmp)\n    size = g.MeasureString(text, font, max(10, width - 2 * pad))\n    g.Dispose()\n    result = Bitmap(width, bmp.Height + int(math.ceil(size.Height)) + 2 * pad, ARGB)\n    g = Graphics.FromImage(result)\n    try:\n        g.Clear(Color.FromArgb(255, 45, 45, 48))\n        g.DrawImage(bmp, Rectangle(0, 0, width, bmp.Height))\n        g.TextRenderingHint = TextRenderingHint.AntiAlias\n        g.DrawString(text, font, Brushes.White,\n                     RectangleF(float(pad), float(bmp.Height + pad), float(width - 2 * pad), float(size.Height + pad)))\n    finally:\n        g.Dispose()\n        font.Dispose()\n    return result\n\n\n# PORT: Python only below (len(IN), str(...) clean-up); a C# node always has all its parameters\nif len(IN) < 4:\n    raise OllamaError(\"This node needs 4 inputs: image, prompt, model, run. Add the missing ones with the + button.\")\nimage = load_image(IN[0])\nif not IN[3]:\n    # PORT: return new Bitmap(image), not the same instance: Dynamo may dispose objects it got from a node\n    OUT = image                                            # preview: the image unchanged until you run it\nelse:\n    model = str(IN[2] or \"\").strip() or DEFAULT_MODEL\n    request = str(IN[1] or \"\").strip()\n    if not request:\n        raise OllamaError(\"Write in IN[1] what to do with the image, e.g. 'make it black and white and circle the door in red'.\")\n    fmt = coordinate_format(model)\n    check_model(model)\n    data = {\n        \"model\": model,\n        \"messages\": [{\"role\": \"user\",\n                      \"content\": INSTRUCTION.format(request=request, box_key=fmt[\"box_key\"],\n                                                    box_order=fmt[\"box_order\"], point_order=fmt[\"point_order\"]),\n                      \"images\": [image_to_base64(image)]}],\n        \"stream\": False,\n        \"think\": False,\n        \"format\": schema(fmt[\"box_key\"]),\n        # low temperature = more precise coordinates; no repetition penalty (1.5 by default in qwen3.5),\n        # because a list of operations naturally repeats keys, colors and digits\n        \"options\": {\"num_ctx\": 8192, \"num_predict\": 4096, \"temperature\": 0.2, \"presence_penalty\": 0},\n    }\n    plan, operations = parse_answer(call_ollama(\"/api/chat\", data, TIMEOUT)[\"message\"][\"content\"], fmt)\n    # PORT: C# outputs: image = result, plan = plan, operations = the parsed operations serialized back to JSON\n    result, done = edit(image, operations)\n    if done == 0:\n        result = add_strip(result, \"No changes made. \" + (plan or \"The model returned no usable operations.\"))\n    elif SHOW_PLAN and plan:\n        result = add_strip(result, plan)\n    OUT = result\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "f17cfbdea7055a1f83fc5dea50aba57b",
+      "Inputs": [
+        {
+          "Id": "6fe70df07eca5157beabd28e8ccff9db",
+          "Name": "image",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "d2b90f076e1f52108e6f632292682c5a",
+          "Name": "prompt",
+          "Description": "Input 1 (IN[1])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "53e28761fde65b50a171c70c40685907",
+          "Name": "model",
+          "Description": "Input 2 (IN[2])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "e0b0ef460c585470a857c066d454639e",
+          "Name": "run",
+          "Description": "Input 3 (IN[3])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "1bd7cd28ca185b0fb5120387f9023417",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.WatchImageCore, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "f573ed679f175f7999aacd85cc5c0d8e",
+      "Inputs": [
+        {
+          "Id": "0388ae428197515fa9c14b4cca4abf8c",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "15f7516099155959b938d17a1c9617e1",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Previews an image"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "windows and doors",
+      "Id": "dd9fa6ac3b79592889a32f4d97167787",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "3116a42287a751faa4e878a2e6d01245",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": false,
+      "Id": "8c71f350693b5faf9fb83f69d43f94bb",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "6f9ecfab5493547fbfbfad70c6e3026a",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Image + prompt -> vision model in Ollama finds objects -> image with labelled boxes\n# Engine: CPython3 or PythonNet3\n# Ollama cannot paint images, so the model returns where the objects are (JSON)\n# and this node draws the boxes on a copy of the image.\n# IN[0] image:  output of Image.ReadFromFile (a file from File.FromPath or a file path also work)\n# IN[1] prompt: what to mark, e.g. \"windows and doors\" or \"all furniture\"\n# IN[2] model:  a model that can see images, e.g. \"qwen3.5:9b\" or \"gemma4:12b\" (empty = qwen3.5:9b)\n# IN[3] run:    True sends the image to the model; False shows the image unchanged\n# OUT:          new image (System.Drawing.Bitmap) -> Watch Image\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     Vision.MarkObjects(Bitmap image, string prompt, string model = \"qwen3.5:9b\", bool run = false,\n# PORT:          int maxSide = 1024, string host = \"http://localhost:11434\", double timeoutSeconds = 300)\n# PORT: outputs  [MultiReturn] image (Bitmap), labels (List<string>), boxes (List<List<double>> x1, y1, x2, y2\n# PORT:          as fractions 0-1 of the image size, top left origin), so the boxes can drive geometry later\n# PORT: search   ollama, vision, detect, find, mark, boxes, objects\n# PORT: shared   ImageCodec, OllamaClient, CoordinateFormat and Prompts in Core (also used by ImageToImage)\nimport json\nimport os\nimport urllib.error\nimport urllib.request\n\nimport clr\nclr.AddReference(\"System.Drawing\")\nfrom System import Convert\nfrom System.IO import MemoryStream\nfrom System.Drawing import Bitmap, Brushes, Color, Font, FontStyle, Graphics, GraphicsUnit, Pen, Rectangle, SolidBrush\nfrom System.Drawing.Drawing2D import InterpolationMode, PixelOffsetMode, SmoothingMode\nfrom System.Drawing.Imaging import ImageFormat, PixelFormat\nfrom System.Drawing.Text import TextRenderingHint\n\n# PORT: the first four constants become optional parameters with the same default values\nOLLAMA = \"http://localhost:11434\"\nDEFAULT_MODEL = \"qwen3.5:9b\"\nMAX_SIDE = 1024      # longer side of the image sent to the model (px); boxes are drawn on the original\nTIMEOUT = 300        # seconds; the first call loads the model into GPU memory\nCOLORS = [(230, 25, 75), (0, 120, 200), (40, 160, 60), (245, 130, 0),\n          (145, 30, 180), (0, 140, 140), (200, 40, 160), (120, 80, 0)]\n\n# Models were taught to locate objects with instructions like this one.\n# Labels come back in the language of your prompt.\n# PORT: move to Prompts in Core as one constant with placeholders; keep the wording, the JSON example\n# PORT: and the parser below rely on it\nINSTRUCTION = (\n    \"Find every instance of the following in the image: {target}\\n\"\n    'Reply with JSON only: {{\"objects\": [{{\"{box_key}\": {box_order}, \"label\": \"short name\"}}]}}\\n'\n    \"Coordinates are integers from 0 to 1000, relative to the image width and height, \"\n    \"with 0,0 in the top left corner. One box per object. \"\n    \"Write each label in the same language as the description of what to find. \"\n    'If nothing matches, reply {{\"objects\": []}}.'\n)\n\n\nclass OllamaError(ValueError):\n    \"\"\"Error with a ready-to-read message; Dynamo shows it as a warning on the node.\"\"\"\n    # PORT: internal OllamaException; the node catches it and throws new Exception(message)\n\n\ndef box_format(model):\n    \"\"\"Box key and number order the model family was trained with (scale 0-1000).\"\"\"\n    # PORT: CoordinateFormat.ForModel(string model) in Core, shared with ImageToImage. Keep the rule:\n    # PORT: model name contains \"gemma\" -> \"box_2d\" with y first, anything else -> \"bbox_2d\" with x first\n    if \"gemma\" in model.lower():\n        return \"box_2d\", \"[y_min, x_min, y_max, x_max]\", (1, 0, 3, 2)\n    return \"bbox_2d\", \"[x_min, y_min, x_max, y_max]\", (0, 1, 2, 3)   # Qwen and most others\n\n\ndef schema(box_key):\n    \"\"\"Answer shape that Ollama forces on the model (the format field): pure JSON, nothing around it.\"\"\"\n    # PORT: build it as a JsonObject (System.Text.Json.Nodes) and keep the property order: box first, then label\n    box = {\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"minItems\": 4, \"maxItems\": 4}\n    item = {\"type\": \"object\", \"properties\": {box_key: box, \"label\": {\"type\": \"string\"}},\n            \"required\": [box_key, \"label\"]}\n    return {\"type\": \"object\",\n            \"properties\": {\"objects\": {\"type\": \"array\", \"items\": item, \"maxItems\": 50}},\n            \"required\": [\"objects\"]}\n\n\ndef load_image(value):\n    \"\"\"Returns a Bitmap from Image.ReadFromFile, from a File.FromPath file or from a file path.\"\"\"\n    # PORT: typed Bitmap parameter in C#; only the null check stays (same message)\n    if value is None:\n        raise OllamaError(\"No image on IN[0]. Connect e.g. Image.ReadFromFile and check the node before it for warnings.\")\n    if hasattr(value, \"FullName\"):              # file (FileInfo) from File.FromPath\n        value = value.FullName\n    if isinstance(value, str):\n        path = value.strip().strip('\"')         # \"Copy as path\" in Windows Explorer adds quotes\n        if not os.path.isfile(path):\n            raise OllamaError(\"File not found: {}\".format(path))\n        try:\n            source = Bitmap(path)\n        except Exception:\n            raise OllamaError(\"Not an image file (PNG, JPG, BMP, GIF, TIFF): {}\".format(path))\n        try:\n            return Bitmap(source)               # copy in memory, so the file on disk stays unlocked\n        finally:\n            source.Dispose()\n    if not hasattr(value, \"Width\"):\n        raise OllamaError(\"IN[0] is not an image but {}.\".format(type(value).__name__))\n    return value\n\n\ndef image_to_base64(image):\n    \"\"\"Copy of the image on a white background, scaled down to MAX_SIDE, as PNG in base64 text.\"\"\"\n    # PORT: ImageCodec.ToBase64Png in Core (same function as in ImageToText)\n    scale = min(1.0, float(MAX_SIDE) / max(image.Width, image.Height))\n    width = max(1, int(round(image.Width * scale)))\n    height = max(1, int(round(image.Height * scale)))\n    copy = Bitmap(width, height, PixelFormat.Format24bppRgb)\n    try:\n        g = Graphics.FromImage(copy)\n        try:\n            g.Clear(Color.White)                # transparent areas become white (the model could see black)\n            g.InterpolationMode = InterpolationMode.HighQualityBicubic\n            g.PixelOffsetMode = PixelOffsetMode.HighQuality\n            g.DrawImage(image, Rectangle(0, 0, width, height))\n        finally:\n            g.Dispose()\n        stream = MemoryStream()\n        try:\n            copy.Save(stream, ImageFormat.Png)\n            return Convert.ToBase64String(stream.ToArray())\n        finally:\n            stream.Dispose()\n    finally:\n        copy.Dispose()\n\n\ndef call_ollama(path, data, timeout):\n    \"\"\"Sends JSON to Ollama and returns its answer as a dictionary.\"\"\"\n    # PORT: OllamaClient.Send in Core (see ImageToText); keep the message texts\n    request = urllib.request.Request(\n        OLLAMA + path,\n        data=json.dumps(data).encode(\"utf-8\"),\n        headers={\"Content-Type\": \"application/json\"},\n    )\n    # ProxyHandler({}) = direct connection, bypassing a corporate proxy\n    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n    try:\n        with opener.open(request, timeout=timeout) as response:\n            return json.loads(response.read().decode(\"utf-8\"))\n    except urllib.error.HTTPError as ex:\n        if ex.code == 404:\n            raise OllamaError(\"Model '{0}' is not installed. Download it in a terminal: ollama pull {0}\".format(data[\"model\"]))\n        text = ex.read().decode(\"utf-8\", \"replace\")\n        try:\n            text = json.loads(text)[\"error\"]\n        except (ValueError, KeyError, TypeError):\n            pass\n        raise OllamaError(\"Ollama returned error {}: {}\".format(ex.code, text))\n    except urllib.error.URLError as ex:\n        raise OllamaError(\"Cannot connect to Ollama ({}). Is the Ollama app running?\".format(ex.reason))\n    except OSError as ex:\n        raise OllamaError(\"The model did not answer in time or the connection was closed: {}\".format(ex))\n\n\ndef check_model(model):\n    \"\"\"Stops when the model is not installed or cannot see images.\"\"\"\n    # PORT: OllamaClient.Capabilities in Core (cached), same rule as in ImageToText\n    capabilities = call_ollama(\"/api/show\", {\"model\": model}, 30).get(\"capabilities\")\n    if capabilities is not None and \"vision\" not in capabilities:\n        raise OllamaError(\"Model '{}' cannot see images (it supports: {}). Use e.g. qwen3.5:9b or gemma4:12b.\"\n                          .format(model, \", \".join(capabilities)))\n\n\ndef read_boxes(text, box_key, order):\n    \"\"\"Turns the model's answer into a list of (label, x1, y1, x2, y2), numbers 0-1 of the image size.\"\"\"\n    # PORT: parse with System.Text.Json; keep every rule: values <= 1 mean fractions, otherwise 0-1000,\n    # PORT: swap reversed corners, clamp to the image, skip boxes thinner than 0.002 and exact repeats\n    try:\n        objects = json.loads(text)[\"objects\"]\n    except (ValueError, KeyError, TypeError):\n        raise OllamaError(\"The model did not return valid JSON (the answer may be cut off), try a narrower prompt. \"\n                          \"Start of the answer: \" + text[:200])\n    boxes = []\n    for item in objects:\n        try:\n            numbers = [float(v) for v in item[box_key]]\n            x1, y1, x2, y2 = (numbers[i] for i in order)\n            label = str(item.get(\"label\") or \"?\").strip()\n        except (AttributeError, KeyError, TypeError, ValueError, IndexError):\n            continue                                       # skip incomplete entries\n        scale = 1.0 if max(numbers) <= 1.0 else 1000.0     # some models answer with fractions 0-1\n        x1, x2 = sorted(min(max(v / scale, 0.0), 1.0) for v in (x1, x2))\n        y1, y2 = sorted(min(max(v / scale, 0.0), 1.0) for v in (y1, y2))\n        box = (label, round(x1, 3), round(y1, 3), round(x2, 3), round(y2, 3))\n        if x2 - x1 > 0.002 and y2 - y1 > 0.002 and box not in boxes:   # no empty or repeated boxes\n            boxes.append(box)\n    return boxes\n\n\ndef draw_tag(g, text, font, color, x, y, image_width):\n    \"\"\"Text on a colored strip: above the point (x, y), or below it at the top edge of the image.\"\"\"\n    # PORT: Core helper shared with ImageToImage (its \"label\" operation draws the same tag)\n    size = g.MeasureString(text, font)\n    w, h = int(size.Width) + 6, int(size.Height) + 2\n    x = max(0, min(int(x), image_width - w))\n    y = int(y) - h if int(y) >= h else int(y)\n    brush = SolidBrush(color)\n    try:\n        g.FillRectangle(brush, x, y, w, h)\n        g.DrawString(text, font, Brushes.White, float(x + 3), float(y + 1))\n    finally:\n        brush.Dispose()\n\n\ndef draw_boxes(image, boxes, target):\n    \"\"\"Full-resolution copy of the image with boxes; the same label always gets the same color.\"\"\"\n    # PORT: same GDI+ calls; using blocks for Graphics, Pen, Font and SolidBrush; \"Segoe UI\" bold.\n    # PORT: when nothing is found, also call DynamoServices.LogWarningMessageEvents.OnLogWarningMessage\n    width, height = image.Width, image.Height\n    result = Bitmap(width, height, PixelFormat.Format32bppArgb)\n    g = Graphics.FromImage(result)\n    try:\n        g.DrawImage(image, Rectangle(0, 0, width, height))\n        g.SmoothingMode = SmoothingMode.AntiAlias\n        g.TextRenderingHint = TextRenderingHint.AntiAlias\n        side = max(width, height)\n        pen_width = max(2.0, round(side / 300.0))\n        font = Font(\"Segoe UI\", float(max(12, round(side / 45.0))), FontStyle.Bold, GraphicsUnit.Pixel)\n        numbers = {}\n        for label, x1, y1, x2, y2 in boxes:\n            r, gr, b = COLORS[numbers.setdefault(label, len(numbers)) % len(COLORS)]\n            color = Color.FromArgb(255, r, gr, b)\n            left, top = int(round(x1 * width)), int(round(y1 * height))\n            right, bottom = int(round(x2 * width)), int(round(y2 * height))\n            pen = Pen(color, float(pen_width))\n            try:\n                g.DrawRectangle(pen, left, top, right - left, bottom - top)\n            finally:\n                pen.Dispose()\n            draw_tag(g, label, font, color, left, top, width)\n        if not boxes:\n            draw_tag(g, \"Not found: \" + target[:60], font, Color.FromArgb(255, 90, 90, 90), 0, 0, width)\n        font.Dispose()\n    finally:\n        g.Dispose()\n    return result\n\n\nif len(IN) < 4:                 # PORT: Python only; a C# node always has all its parameters\n    raise OllamaError(\"This node needs 4 inputs: image, prompt, model, run. Add the missing ones with the + button.\")\nimage = load_image(IN[0])\nif not IN[3]:\n    # PORT: return new Bitmap(image), not the same instance: Dynamo may dispose objects it got from a node\n    OUT = image                                            # preview: the image unchanged until you run it\nelse:\n    model = str(IN[2] or \"\").strip() or DEFAULT_MODEL\n    target = str(IN[1] or \"\").strip() or \"every distinct object\"\n    box_key, box_order, order = box_format(model)\n    check_model(model)\n    # PORT: OllamaClient.ChatWithImages with the format schema; keep all options below unchanged\n    data = {\n        \"model\": model,\n        \"messages\": [{\"role\": \"user\",\n                      \"content\": INSTRUCTION.format(target=target, box_key=box_key, box_order=box_order),\n                      \"images\": [image_to_base64(image)]}],\n        \"stream\": False,\n        \"think\": False,\n        \"format\": schema(box_key),\n        # low temperature = more precise boxes; the repetition penalty (1.5 by default in qwen3.5)\n        # discourages repeating the same labels and digits, which a list of boxes needs\n        \"options\": {\"num_ctx\": 8192, \"num_predict\": 4096, \"temperature\": 0.2, \"presence_penalty\": 0},\n    }\n    answer = call_ollama(\"/api/chat\", data, TIMEOUT)[\"message\"][\"content\"]\n    OUT = draw_boxes(image, read_boxes(answer, box_key, order), target)\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "11e288fbaf6257529a30df3e75e2a959",
+      "Inputs": [
+        {
+          "Id": "56d072d7984c5893ab991730df071060",
+          "Name": "image",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "378c8a67aae054caa54dfe47c2ecb73e",
+          "Name": "prompt",
+          "Description": "Input 1 (IN[1])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "870064be0c515a37aafbd746bf1c997d",
+          "Name": "model",
+          "Description": "Input 2 (IN[2])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "7aceb83828bd5ab3b9cc4a43ba4fada5",
+          "Name": "run",
+          "Description": "Input 3 (IN[3])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "de1909f4f66051c4a375a89cbfd20a65",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.WatchImageCore, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "9eaff476a1e25bd58da42985b9b69ada",
+      "Inputs": [
+        {
+          "Id": "eab559093e285703b0793d2f8ff88e5b",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "78c1f10a499f533ba54e0b3499780816",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Previews an image"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": false,
+      "Id": "dc66b139acd75037a9285d7d33d5e8db",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "55b876991da3559492ad8f0cc4a0b485",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Selection between a true and false."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Active Revit view -> image (Bitmap), like a screenshot of the view\n# Engine: CPython3 or PythonNet3, Dynamo for Revit only\n# Revit exports the view to a temporary PNG file; the node reads it into memory and deletes the file.\n# Other windows (e.g. Dynamo on top of Revit) do not get into the picture.\n# IN[0] run: True captures the active view. To capture again (e.g. after switching views in Revit),\n#            set it to False and back to True: Dynamo re-runs a node only when one of its inputs changes.\n# OUT:       image (System.Drawing.Bitmap) -> Watch Image, or the \"image\" input of the Ollama nodes\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     RevitView.ActiveViewImage(bool run = false, int width = 2000, bool visibleRegionOnly = true)\n# PORT: outputs  [MultiReturn] image (Bitmap, null when run is false), viewName (string), viewType (string)\n# PORT: search   revit, view, active view, screenshot, capture, export image\n# PORT: assembly a separate Revit assembly, NOT the core library: it references RevitAPI.dll and RevitServices.dll\n# PORT:          (Private = false, never shipped), so the core nodes keep loading in Dynamo Sandbox and other hosts.\n# PORT:          Build it once per supported Revit version (net8.0: Revit 2025 and 2026, net10.0: Revit 2027)\n# PORT: chain    the analysis is not part of this node: connect its image to Vision.ImageToText or ImageToImage\nimport os\nimport shutil\nimport tempfile\n\nimport clr\nclr.AddReference(\"System.Drawing\")\nfrom System.Drawing import Bitmap\n\nWIDTH = 2000                  # width of the captured image in pixels\nVISIBLE_REGION_ONLY = True    # True: what you see in the view window; False: the whole view (its crop region)\n# PORT: WIDTH and VISIBLE_REGION_ONLY become the optional parameters width and visibleRegionOnly\n\n\nclass RevitViewError(ValueError):\n    \"\"\"Error with a ready-to-read message; Dynamo shows it as a warning on the node.\"\"\"\n    # PORT: throw new Exception(message) from the node with the same texts\n\n\ndef revit_document():\n    # PORT: in C# simply RevitServices.Persistence.DocumentManager.Instance.CurrentDBDocument; the\n    # PORT: \"needs Dynamo for Revit\" case disappears, because the assembly only loads where Revit is\n    try:\n        clr.AddReference(\"RevitAPI\")\n        clr.AddReference(\"RevitServices\")\n        from Autodesk.Revit import DB\n        from RevitServices.Persistence import DocumentManager\n    except Exception:\n        raise RevitViewError(\"This node needs Dynamo for Revit (the Revit API was not found).\")\n    return DB, DocumentManager.Instance.CurrentDBDocument\n\n\ndef capture_active_view():\n    DB, doc = revit_document()\n    view = doc.ActiveView if doc is not None else None\n    if view is None:\n        raise RevitViewError(\"No active view. Open a plan, section, 3D view or sheet in Revit.\")\n    # PORT: Directory.CreateTempSubdirectory(\"dynamo_view_\") (.NET 7 or later), deleted in finally\n    folder = tempfile.mkdtemp(prefix=\"dynamo_view_\")\n    # PORT: using var options = new ImageExportOptions { ... } with the same settings; ExportImage needs no\n    # PORT: transaction (a transaction is only needed to save an image into the project as a new view)\n    options = DB.ImageExportOptions()\n    try:\n        options.ExportRange = (DB.ExportRange.VisibleRegionOfCurrentView if VISIBLE_REGION_ONLY\n                               else DB.ExportRange.CurrentView)\n        options.ZoomType = DB.ZoomFitType.FitToPage\n        options.FitDirection = DB.FitDirectionType.Horizontal\n        options.PixelSize = WIDTH\n        options.ImageResolution = DB.ImageResolution.DPI_150\n        options.HLRandWFViewsFileType = DB.ImageFileType.PNG      # plans, sections, hidden line 3D\n        options.ShadowViewsFileType = DB.ImageFileType.PNG        # shaded and realistic views\n        options.FilePath = os.path.join(folder, \"active_view\")\n        try:\n            doc.ExportImage(options)\n        except Exception as ex:\n            # PORT: Revit throws ArgumentException for views that cannot be exported (e.g. schedules); keep the\n            # PORT: view name and type in the message\n            raise RevitViewError(\"Revit could not export the view '{}' ({}): {}\".format(view.Name, view.ViewType, ex))\n        # PORT: keep \"take the newest image file in the temporary folder\": Revit may add the view name to the\n        # PORT: file name, so do not build the expected name yourself\n        files = [os.path.join(folder, name) for name in os.listdir(folder)\n                 if name.lower().endswith((\".png\", \".jpg\", \".jpeg\", \".bmp\", \".tif\", \".tiff\"))]\n        if not files:\n            raise RevitViewError(\"Revit exported no image for the view '{}' ({}).\".format(view.Name, view.ViewType))\n        source = Bitmap(max(files, key=os.path.getmtime))\n        try:\n            return Bitmap(source)             # copy in memory, so the temporary file can be deleted\n        finally:\n            source.Dispose()\n    finally:\n        if hasattr(options, \"Dispose\"):\n            options.Dispose()\n        shutil.rmtree(folder, ignore_errors=True)\n\n\n# PORT: keep the run parameter: switching views in Revit changes no input, so without it Dynamo would never\n# PORT: capture again; return null outputs when run is false\nOUT = capture_active_view() if len(IN) > 0 and IN[0] else None\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "eb6065f5407f53ed83fa750b89046321",
+      "Inputs": [
+        {
+          "Id": "2d80937facfd5ff38e4a8119fadd510a",
+          "Name": "run",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "7c74640c86cc5d589deec5142890b082",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.WatchImageCore, CoreNodeModels",
+      "NodeType": "ExtensionNode",
+      "Id": "0febeedea99757e69f91d8093f9cf342",
+      "Inputs": [
+        {
+          "Id": "fae6e9fefa7a59d1a4179f97730b62be",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "f8f6d475a8505635b3622ca07aaa62dc",
+          "Name": "image",
+          "Description": "Image for visualization",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Previews an image"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "NodeType": "StringInputNode",
+      "InputValue": "What does this Revit view show? List the main elements and anything that looks unfinished or wrong.",
+      "Id": "2c0475395fee5c3ebd765c05ec06467c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "794ba12262825dfd87a2913c5e2d24d8",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Creates a string."
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "NodeType": "PythonScriptNode",
+      "Code": "# Image + prompt -> vision model in Ollama -> answer as text\n# Engine: CPython3 or PythonNet3\n# IN[0] image:  output of Image.ReadFromFile (a file from File.FromPath or a file path also work)\n# IN[1] prompt: question about the image, e.g. \"Describe this floor plan. How many rooms do you see?\"\n# IN[2] model:  a model that can see images, e.g. \"qwen3.5:9b\" or \"gemma4:12b\" (empty = qwen3.5:9b)\n# IN[3] run:    True sends the image and the prompt to the model\n# OUT:          the model's answer (text) -> Watch\n#\n# PORT: Lines starting with \"PORT:\" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md\n# PORT: node     Vision.ImageToText(Bitmap image, string prompt, string model = \"qwen3.5:9b\", bool run = false,\n# PORT:          bool think = false, int maxSide = 1024, string host = \"http://localhost:11434\",\n# PORT:          double timeoutSeconds = 300)\n# PORT: outputs  string \"answer\" (empty when run is false, like Ollama.Chat)\n# PORT: search   ollama, vision, image, describe, analyze, llm, ai\n# PORT: shared   ImageCodec.ToBase64Png, OllamaClient.Capabilities and OllamaClient.ChatWithImages (all in Core);\n# PORT:          the same code serves MarkObjects, ImageToImage and the active view analysis\nimport json\nimport os\nimport urllib.error\nimport urllib.request\n\nimport clr\nclr.AddReference(\"System.Drawing\")\nfrom System import Convert\nfrom System.IO import MemoryStream\nfrom System.Drawing import Bitmap, Color, Graphics, Rectangle\nfrom System.Drawing.Drawing2D import InterpolationMode, PixelOffsetMode\nfrom System.Drawing.Imaging import ImageFormat, PixelFormat\n\n# PORT: the constants below become optional parameters with the same default values\nOLLAMA = \"http://localhost:11434\"\nDEFAULT_MODEL = \"qwen3.5:9b\"\nMAX_SIDE = 1024      # longer side of the image sent to the model (px); for small text in drawings use 1536\nTHINK = False        # True: the model \"thinks\" first (sometimes more accurate, but several times slower)\nTIMEOUT = 300        # seconds; the first call loads the model into GPU memory\n\n\nclass OllamaError(Exception):\n    \"\"\"Error with a ready-to-read message for the user.\"\"\"\n    # PORT: internal OllamaException in Core; the node catches it and throws new Exception(message),\n    # PORT: so Dynamo shows the message as the node warning (see Ollama.Chat)\n\n\ndef load_image(value):\n    \"\"\"Returns a Bitmap from Image.ReadFromFile, from a File.FromPath file or from a file path.\"\"\"\n    # PORT: the C# parameter is typed System.Drawing.Bitmap, so Dynamo checks the type and the path and\n    # PORT: FileInfo branches below are not needed; only keep the null check with the same message\n    if value is None:\n        raise OllamaError(\"No image on IN[0]. Connect e.g. Image.ReadFromFile and check the node before it for warnings.\")\n    if hasattr(value, \"FullName\"):              # file (FileInfo) from File.FromPath\n        value = value.FullName\n    if isinstance(value, str):\n        path = value.strip().strip('\"')         # \"Copy as path\" in Windows Explorer adds quotes\n        if not os.path.isfile(path):\n            raise OllamaError(\"File not found: {}\".format(path))\n        try:\n            source = Bitmap(path)\n        except Exception:\n            raise OllamaError(\"Not an image file (PNG, JPG, BMP, GIF, TIFF): {}\".format(path))\n        try:\n            return Bitmap(source)               # copy in memory, so the file on disk stays unlocked\n        finally:\n            source.Dispose()\n    if not hasattr(value, \"Width\"):\n        raise OllamaError(\"IN[0] is not an image but {}.\".format(type(value).__name__))\n    return value\n\n\ndef image_to_base64(image):\n    \"\"\"Copy of the image on a white background, scaled down to MAX_SIDE, as PNG in base64 text.\"\"\"\n    # PORT: ImageCodec.ToBase64Png(Bitmap image, int maxSide) in Core. Same steps: never upscale,\n    # PORT: Format24bppRgb, Clear(White) for transparent images, HighQualityBicubic + PixelOffsetMode.HighQuality,\n    # PORT: PNG into a MemoryStream, Convert.ToBase64String; dispose everything with using\n    scale = min(1.0, float(MAX_SIDE) / max(image.Width, image.Height))\n    width = max(1, int(round(image.Width * scale)))\n    height = max(1, int(round(image.Height * scale)))\n    copy = Bitmap(width, height, PixelFormat.Format24bppRgb)\n    try:\n        g = Graphics.FromImage(copy)\n        try:\n            g.Clear(Color.White)                # transparent areas become white (the model could see black)\n            g.InterpolationMode = InterpolationMode.HighQualityBicubic\n            g.PixelOffsetMode = PixelOffsetMode.HighQuality\n            g.DrawImage(image, Rectangle(0, 0, width, height))\n        finally:\n            g.Dispose()\n        stream = MemoryStream()\n        try:\n            copy.Save(stream, ImageFormat.Png)\n            return Convert.ToBase64String(stream.ToArray())\n        finally:\n            stream.Dispose()\n    finally:\n        copy.Dispose()\n\n\ndef call_ollama(path, data, timeout):\n    \"\"\"Sends JSON to Ollama and returns its answer as a dictionary.\"\"\"\n    # PORT: reuse OllamaClient.Send in Core; it already maps 404, connection errors and\n    # PORT: timeouts to readable messages. Keep the texts of the messages below in the C# version\n    request = urllib.request.Request(\n        OLLAMA + path,\n        data=json.dumps(data).encode(\"utf-8\"),\n        headers={\"Content-Type\": \"application/json\"},\n    )\n    # ProxyHandler({}) = direct connection, bypassing a corporate proxy\n    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))\n    try:\n        with opener.open(request, timeout=timeout) as response:\n            return json.loads(response.read().decode(\"utf-8\"))\n    except urllib.error.HTTPError as ex:\n        if ex.code == 404:\n            raise OllamaError(\"Model '{0}' is not installed. Download it in a terminal: ollama pull {0}\".format(data[\"model\"]))\n        text = ex.read().decode(\"utf-8\", \"replace\")\n        try:\n            text = json.loads(text)[\"error\"]\n        except (ValueError, KeyError, TypeError):\n            pass\n        raise OllamaError(\"Ollama returned error {}: {}\".format(ex.code, text))\n    except urllib.error.URLError as ex:\n        raise OllamaError(\"Cannot connect to Ollama ({}). Is the Ollama app running?\".format(ex.reason))\n    except OSError as ex:\n        raise OllamaError(\"The model did not answer in time or the connection was closed: {}\".format(ex))\n\n\ndef check_model(model):\n    \"\"\"Stops when the model is not installed or cannot see images.\"\"\"\n    # PORT: OllamaClient.Capabilities(host, model) with a session cache; a missing \"capabilities\" field\n    # PORT: (old Ollama versions) must not block the call\n    capabilities = call_ollama(\"/api/show\", {\"model\": model}, 30).get(\"capabilities\")\n    if capabilities is not None and \"vision\" not in capabilities:\n        raise OllamaError(\"Model '{}' cannot see images (it supports: {}). Use e.g. qwen3.5:9b or gemma4:12b.\"\n                          .format(model, \", \".join(capabilities)))\n\n\nif len(IN) < 4:                 # PORT: Python only; a C# node always has all its parameters\n    OUT = \"This node needs 4 inputs: image, prompt, model, run. Add the missing ones with the + button.\"\nelif not IN[3]:\n    OUT = \"Set 'run' to True to send the image and the prompt to the model.\"   # PORT: return \"\" instead\nelse:\n    model = str(IN[2] or \"\").strip() or DEFAULT_MODEL\n    prompt = str(IN[1] or \"\").strip() or \"Describe in detail what you see in this image.\"   # PORT: same default\n    try:\n        image = load_image(IN[0])\n        check_model(model)\n        # PORT: OllamaClient.ChatWithImages(host, model, prompt, images, format: null, options, think, timeout)\n        # PORT: builds exactly this request; \"images\" is a JSON array of base64 strings inside the user message\n        data = {\n            \"model\": model,\n            # the image travels with the message: a list of images as base64 text\n            \"messages\": [{\"role\": \"user\", \"content\": prompt, \"images\": [image_to_base64(image)]}],\n            \"stream\": False,\n            \"think\": THINK,\n            # a 1024 px image takes roughly a thousand tokens, the rest is for the prompt and the answer;\n            # with THINK = True give it more, e.g. 16384\n            \"options\": {\"num_ctx\": 8192},\n        }\n        answer = call_ollama(\"/api/chat\", data, TIMEOUT)[\"message\"][\"content\"].strip()\n        OUT = answer or \"The model returned an empty answer. Try another prompt or model.\"   # PORT: throw this\n    except OllamaError as ex:\n        OUT = str(ex)            # PORT: throw new Exception(ex.Message) instead of returning the text\n",
+      "Engine": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "6f7eafcf3374591383596d07a388f7cf",
+      "Inputs": [
+        {
+          "Id": "fa6f68076e6157e8b993cdde1550a708",
+          "Name": "image",
+          "Description": "Input 0 (IN[0])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "65eea1735e7a59699107fd2693bb7b57",
+          "Name": "prompt",
+          "Description": "Input 1 (IN[1])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "06d3083a2bc85bfe85c16421ecf131ce",
+          "Name": "model",
+          "Description": "Input 2 (IN[2])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "0dd853c7b522562c96cc4ce941ae467b",
+          "Name": "run",
+          "Description": "Input 3 (IN[3])",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "c7531beb7ffc5fa3acde5ab75bac08be",
+          "Name": "OUT",
+          "Description": "Result of the Python script",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Runs an embedded Python script."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "WatchWidth": 460.0,
+      "WatchHeight": 260.0,
+      "Id": "624227243131568798f285ad2579501e",
+      "NodeType": "ExtensionNode",
+      "Inputs": [
+        {
+          "Id": "529361a66a765435af2cc2a21ae2e398",
+          "Name": "",
+          "Description": "Node to show output from",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "242b2adfdfbf5789bbb8ee66c5ac767d",
+          "Name": "",
+          "Description": "Node output",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualizes a node's output"
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "9179b413ebb85005bfe1e74668032c45",
+      "End": "e99690a3d4205adbbcecde10ccb1cf13",
+      "Id": "ffa004ac3b9852f0ad1bac3092c7ef21",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "10374509b349538481a621e0a6787801",
+      "End": "3b377b98d5e65a71b197bcb3b7ed08be",
+      "Id": "9c2511bc72ad55fb8f003223d93973e7",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "1410dda21f83550ca4e2c0c6a8d73d2e",
+      "End": "9e962e2b3e8b51bdafa49c388e3deb56",
+      "Id": "05ee7b33a634587d8a5c975a66d9f37a",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "56cc39dbc46b55b1b3864bb500d742f7",
+      "End": "3376fe07a0ff5e6fa87d1d7ce9cb4a4d",
+      "Id": "b461ec07c09e5d8385c38455524c06b9",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "2566a55c06eb5227b7e146b1523ac978",
+      "End": "569c5aa3fa785a88b0a330bac66678cd",
+      "Id": "f94255aeeb27596fabbf5af6539a7dc4",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "ebfeb4a941555a089fa9c3cf95bf89f2",
+      "End": "f57804bd8d4957beb47e2bc27e1e01b2",
+      "Id": "4b826efb347e57eeaca4f74e8a7b5340",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "ebfeb4a941555a089fa9c3cf95bf89f2",
+      "End": "6ad71853a85e56f9b63af66b2e128f64",
+      "Id": "67a46e08c11954e79fee1d2443a1b8f0",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "bb398e5b34c953db9e74063bde8d24f1",
+      "End": "5e9b1e3d58bc5299b0897543e0bfca12",
+      "Id": "0c7f9e7eaa385be5ba7ade7ffdd30177",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7eb8a710567d5836a4e1e208a50a4f71",
+      "End": "d34692343c065dc2b3abd9a464e93845",
+      "Id": "60ff075e226e558b8299d2be868e8265",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "9ba16da836795df892d9fab11fbaf072",
+      "End": "4be9dae312f058778baa04a3887d55ac",
+      "Id": "3d18f11ec6f052acbd4bc5fa26a54a5c",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "81dafac03ea85dcc80cad08226d334f3",
+      "End": "eeceba5c095c52e18ce639398ff4d12a",
+      "Id": "577c2c09f46457fabbc42d279c6e6fcc",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "ebfeb4a941555a089fa9c3cf95bf89f2",
+      "End": "6fe70df07eca5157beabd28e8ccff9db",
+      "Id": "d284e6eba2ca5ba6a234737423b35e57",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "bfac9020b55a5973b1dd5ad71c143574",
+      "End": "d2b90f076e1f52108e6f632292682c5a",
+      "Id": "09de74fb4f675756b37c08cef767a929",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7eb8a710567d5836a4e1e208a50a4f71",
+      "End": "53e28761fde65b50a171c70c40685907",
+      "Id": "4e0f2e779e465030965a45f5a5e3b6eb",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "3260b2f9d1375b798e0088c36feaaf61",
+      "End": "e0b0ef460c585470a857c066d454639e",
+      "Id": "f1ace6e6de06599e94874693037660e4",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "1bd7cd28ca185b0fb5120387f9023417",
+      "End": "0388ae428197515fa9c14b4cca4abf8c",
+      "Id": "2f2db0f3c9275acbbde77615f2270e84",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "ebfeb4a941555a089fa9c3cf95bf89f2",
+      "End": "56d072d7984c5893ab991730df071060",
+      "Id": "6fbd04b98c1e5afd83481784dad7740c",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "3116a42287a751faa4e878a2e6d01245",
+      "End": "378c8a67aae054caa54dfe47c2ecb73e",
+      "Id": "42d3f5fc3fce5f19b0441c372cd14c88",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7eb8a710567d5836a4e1e208a50a4f71",
+      "End": "870064be0c515a37aafbd746bf1c997d",
+      "Id": "154f6fb027ed57898ad8201a8adb23fe",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "6f9ecfab5493547fbfbfad70c6e3026a",
+      "End": "7aceb83828bd5ab3b9cc4a43ba4fada5",
+      "Id": "a736c8e3ba805c1c91a57c076c5f035c",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "de1909f4f66051c4a375a89cbfd20a65",
+      "End": "eab559093e285703b0793d2f8ff88e5b",
+      "Id": "205ba9d6f6fa5dbf8df3cf4efa18b382",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "55b876991da3559492ad8f0cc4a0b485",
+      "End": "2d80937facfd5ff38e4a8119fadd510a",
+      "Id": "6e20b43dd47a543cb9a18de7f7f2015b",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7c74640c86cc5d589deec5142890b082",
+      "End": "fae6e9fefa7a59d1a4179f97730b62be",
+      "Id": "4ad30e613a895e83b203133cf45982b3",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7c74640c86cc5d589deec5142890b082",
+      "End": "fa6f68076e6157e8b993cdde1550a708",
+      "Id": "a9fd013d0d525c109e977d6d7d7e9539",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "794ba12262825dfd87a2913c5e2d24d8",
+      "End": "65eea1735e7a59699107fd2693bb7b57",
+      "Id": "27e28bfab7ea5d5f81e2c5c1bb3537c5",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7eb8a710567d5836a4e1e208a50a4f71",
+      "End": "06d3083a2bc85bfe85c16421ecf131ce",
+      "Id": "1a47eef2d0ec56f1b18468d4f6175058",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "55b876991da3559492ad8f0cc4a0b485",
+      "End": "0dd853c7b522562c96cc4ce941ae467b",
+      "Id": "e3432ebf91c555caa2d1b0dc284a6cf8",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "c7531beb7ffc5fa3acde5ab75bac08be",
+      "End": "529361a66a765435af2cc2a21ae2e398",
+      "Id": "046a1989bfb25410985359e13e4000a4",
+      "IsHidden": "False"
+    }
+  ],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "Author": "",
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": true,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "2.13.1.3887",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "Background Preview",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "b134f2e439345010bd793d59e569e7dd",
+        "Name": "refresh",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1700.0,
+        "Y": -260.0
+      },
+      {
+        "Id": "39b8d2dbb1db543abb4edc457e437e4a",
+        "Name": "details",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1700.0,
+        "Y": -140.0
+      },
+      {
+        "Id": "fe37cc50d0c250aab868b87193938f2c",
+        "Name": "Ollama models",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1960.0,
+        "Y": -260.0
+      },
+      {
+        "Id": "59a36763c5a8515eabd3d9c4919202bd",
+        "Name": "installed models",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 2280.0,
+        "Y": -310.0
+      },
+      {
+        "Id": "c41f0ebab3f25985a262a85892da44e0",
+        "Name": "image file",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": -260.0
+      },
+      {
+        "Id": "55043a07e27a5e3cba65d5c5e1e73c2e",
+        "Name": "File.FromPath",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 360.0,
+        "Y": -260.0
+      },
+      {
+        "Id": "a257193c227150089f9aa10f9e08514c",
+        "Name": "Image.ReadFromFile",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 610.0,
+        "Y": -260.0
+      },
+      {
+        "Id": "0537db99e36558bcb01052100b977de5",
+        "Name": "input image",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 900.0,
+        "Y": -360.0
+      },
+      {
+        "Id": "3b799d23f6d453888641d49eeaece680",
+        "Name": "model",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": -70.0
+      },
+      {
+        "Id": "5c709e3a037855ec9fa451d14c7856b9",
+        "Name": "prompt (question)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 440.0
+      },
+      {
+        "Id": "809ef743f49d5796aefa5dc462e33d60",
+        "Name": "run (image to text)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 560.0
+      },
+      {
+        "Id": "179c056a21f25a11ac134259e408c2f5",
+        "Name": "Ollama image to text",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 520.0,
+        "Y": 440.0
+      },
+      {
+        "Id": "0305250680fe5359974bb4cf04d7f42a",
+        "Name": "answer",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 860.0,
+        "Y": 390.0
+      },
+      {
+        "Id": "838ebbfc3e76586f9ba532f217460290",
+        "Name": "prompt (what to change)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 1040.0
+      },
+      {
+        "Id": "f2b2f5a1deb456eaa16f3e56a8ca6e0c",
+        "Name": "run (image to image)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 1160.0
+      },
+      {
+        "Id": "f17cfbdea7055a1f83fc5dea50aba57b",
+        "Name": "Ollama image to image",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 520.0,
+        "Y": 1040.0
+      },
+      {
+        "Id": "f573ed679f175f7999aacd85cc5c0d8e",
+        "Name": "edited image",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 860.0,
+        "Y": 940.0
+      },
+      {
+        "Id": "dd9fa6ac3b79592889a32f4d97167787",
+        "Name": "prompt (what to mark)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 1690.0
+      },
+      {
+        "Id": "8c71f350693b5faf9fb83f69d43f94bb",
+        "Name": "run (mark objects)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 1810.0
+      },
+      {
+        "Id": "11e288fbaf6257529a30df3e75e2a959",
+        "Name": "Ollama mark objects",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 520.0,
+        "Y": 1690.0
+      },
+      {
+        "Id": "9eaff476a1e25bd58da42985b9b69ada",
+        "Name": "marked objects",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 860.0,
+        "Y": 1590.0
+      },
+      {
+        "Id": "dc66b139acd75037a9285d7d33d5e8db",
+        "Name": "run (active view)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1700.0,
+        "Y": 440.0
+      },
+      {
+        "Id": "eb6065f5407f53ed83fa750b89046321",
+        "Name": "Revit active view to image",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1960.0,
+        "Y": 440.0
+      },
+      {
+        "Id": "0febeedea99757e69f91d8093f9cf342",
+        "Name": "captured view",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 2280.0,
+        "Y": 340.0
+      },
+      {
+        "Id": "2c0475395fee5c3ebd765c05ec06467c",
+        "Name": "prompt (about the view)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 1700.0,
+        "Y": 760.0
+      },
+      {
+        "Id": "6f7eafcf3374591383596d07a388f7cf",
+        "Name": "Ollama image to text (view)",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 2280.0,
+        "Y": 760.0
+      },
+      {
+        "Id": "624227243131568798f285ad2579501e",
+        "Name": "analysis of the view",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 2620.0,
+        "Y": 720.0
+      }
+    ],
+    "Annotations": [
+      {
+        "Id": "53497fe609d35be2853efa0ca3713ba7",
+        "Title": "dynOllama prototype: how to use this graph\n1) Section 1 lists the models installed in Ollama; the image nodes need one with 'vision'.\n2) Section 2: click Browse in 'image file' and pick a picture (PNG, JPG). Type the model name.\n3) In sections 3 to 6 write a prompt, set 'run' to True and click Run. The graph is in Manual mode,\n   because every call to the model takes a few seconds (the first one also loads the model).\n4) To run a section again with the same inputs, set its 'run' to False and back to True.\nC# port: lines starting with '# PORT:' inside each Python node, rules for all nodes in PORTING.md.",
+        "DescriptionText": null,
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [],
+        "HasNestedGroups": false,
+        "Left": 0.0,
+        "Top": -900.0,
+        "Width": 0.0,
+        "Height": 0.0,
+        "FontSize": 36.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": 0.0,
+        "InitialHeight": 0.0,
+        "TextblockHeight": 0.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFC1D676"
+      },
+      {
+        "Id": "7edb08304af2502c99b0fd6c731b73f3",
+        "Title": "1. Installed Ollama models",
+        "DescriptionText": "Names, sizes and capabilities; 'vision' means the model can see images.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "b134f2e439345010bd793d59e569e7dd",
+          "39b8d2dbb1db543abb4edc457e437e4a",
+          "fe37cc50d0c250aab868b87193938f2c",
+          "59a36763c5a8515eabd3d9c4919202bd"
+        ],
+        "HasNestedGroups": false,
+        "Left": 1670.0,
+        "Top": -440.0,
+        "Width": 1220.0,
+        "Height": 520.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": -340.0,
+        "InitialHeight": 390.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFD8D8D8"
+      },
+      {
+        "Id": "86497f2572275a41a3eccc017225bab9",
+        "Title": "2. Input image and model",
+        "DescriptionText": "File -> File.FromPath -> Image.ReadFromFile -> Bitmap for sections 3, 4 and 5.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "c41f0ebab3f25985a262a85892da44e0",
+          "55043a07e27a5e3cba65d5c5e1e73c2e",
+          "a257193c227150089f9aa10f9e08514c",
+          "0537db99e36558bcb01052100b977de5",
+          "3b799d23f6d453888641d49eeaece680"
+        ],
+        "HasNestedGroups": false,
+        "Left": -30.0,
+        "Top": -490.0,
+        "Width": 1380.0,
+        "Height": 545.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": -390.0,
+        "InitialHeight": 415.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFB9F9E1"
+      },
+      {
+        "Id": "d6a9ddce4f455018be40018b58512149",
+        "Title": "3. Image to text",
+        "DescriptionText": "Image + question -> vision model -> answer in a Watch node.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "5c709e3a037855ec9fa451d14c7856b9",
+          "809ef743f49d5796aefa5dc462e33d60",
+          "179c056a21f25a11ac134259e408c2f5",
+          "0305250680fe5359974bb4cf04d7f42a"
+        ],
+        "HasNestedGroups": false,
+        "Left": -30.0,
+        "Top": 260.0,
+        "Width": 1400.0,
+        "Height": 480.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": 360.0,
+        "InitialHeight": 350.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFFFC999"
+      },
+      {
+        "Id": "0bc1f6a67cf75a00b015a849c8ce4c75",
+        "Title": "4. Image to image (any prompt)",
+        "DescriptionText": "The model plans filters, drawings, crop and rotation; the node applies them.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "838ebbfc3e76586f9ba532f217460290",
+          "f2b2f5a1deb456eaa16f3e56a8ca6e0c",
+          "f17cfbdea7055a1f83fc5dea50aba57b",
+          "f573ed679f175f7999aacd85cc5c0d8e"
+        ],
+        "HasNestedGroups": false,
+        "Left": -30.0,
+        "Top": 810.0,
+        "Width": 1340.0,
+        "Height": 490.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": 910.0,
+        "InitialHeight": 360.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFA4E1FF"
+      },
+      {
+        "Id": "295495fc5f565b05a42c351fa72d542d",
+        "Title": "5. Demo: mark objects",
+        "DescriptionText": "The model finds objects; the node draws labelled boxes.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "dd9fa6ac3b79592889a32f4d97167787",
+          "8c71f350693b5faf9fb83f69d43f94bb",
+          "11e288fbaf6257529a30df3e75e2a959",
+          "9eaff476a1e25bd58da42985b9b69ada"
+        ],
+        "HasNestedGroups": false,
+        "Left": -30.0,
+        "Top": 1460.0,
+        "Width": 1340.0,
+        "Height": 490.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": 1560.0,
+        "InitialHeight": 360.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFC5B8F2"
+      },
+      {
+        "Id": "b9ec5324b19159ecb5493158dc6e225b",
+        "Title": "6. Active Revit view analysis",
+        "DescriptionText": "Captures the active view as an image and asks the model about it.",
+        "IsExpanded": true,
+        "WidthAdjustment": 0.0,
+        "HeightAdjustment": 0.0,
+        "UserSetWidth": 0.0,
+        "UserSetHeight": 0.0,
+        "Nodes": [
+          "dc66b139acd75037a9285d7d33d5e8db",
+          "eb6065f5407f53ed83fa750b89046321",
+          "0febeedea99757e69f91d8093f9cf342",
+          "2c0475395fee5c3ebd765c05ec06467c",
+          "6f7eafcf3374591383596d07a388f7cf",
+          "624227243131568798f285ad2579501e"
+        ],
+        "HasNestedGroups": false,
+        "Left": 1670.0,
+        "Top": 210.0,
+        "Width": 1460.0,
+        "Height": 860.0,
+        "FontSize": 30.0,
+        "GroupStyleId": "00000000-0000-0000-0000-000000000000",
+        "InitialTop": 310.0,
+        "InitialHeight": 730.0,
+        "TextblockHeight": 90.0,
+        "IsOptionalInPortsCollapsed": false,
+        "IsUnconnectedOutPortsCollapsed": false,
+        "HasToggledOptionalInPorts": false,
+        "HasToggledUnconnectedOutPorts": false,
+        "Background": "#FFFFAA45"
+      }
+    ],
+    "X": 40.0,
+    "Y": 420.0,
+    "Zoom": 0.3
+  }
+}
