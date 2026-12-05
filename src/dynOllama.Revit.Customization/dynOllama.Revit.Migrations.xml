@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- Upgrades graphs saved with dynOllama.Revit 1.1 and earlier, where the class was dynOllama.Revit.RevitView -->
+<migrations>
+  <priorNameHint>
+    <oldName>dynOllama.Revit.RevitView.ActiveViewImage</oldName>
+    <newName>dynOllama.Revit.ActiveViewImage</newName>
+  </priorNameHint>
+  <priorNameHint>
+    <oldName>dynOllama.Revit.RevitView.ViewImage</oldName>
+    <newName>dynOllama.Revit.ViewImage</newName>
+  </priorNameHint>
+</migrations>

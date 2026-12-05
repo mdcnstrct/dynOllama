@@ -6,13 +6,17 @@ using System.Linq;
 using Autodesk.DesignScript.Runtime;
 using Autodesk.Revit.DB;
 using RevitServices.Persistence;
-// Dynamo's wrapper of Revit elements; an alias, because inside "dynOllama.Revit" the name "Revit" means that namespace
-using DynamoElement = Revit.Elements.Element;
+// Dynamo's wrapper of Revit elements; an alias, because inside the class "dynOllama.Revit" the name "Revit" means
+// that class
+using DynamoElement = global::Revit.Elements.Element;
 
-namespace dynOllama.Revit
+// The namespace is "dynOllama" (as in the core package) and the class "Revit", so the library shows the nodes under
+// dynOllama > Revit. Graphs saved with the earlier names (dynOllama.Revit.RevitView.*) are upgraded by
+// dynOllama.Revit.Migrations.xml.
+namespace dynOllama
 {
     /// <summary>Images of Revit views for the dynOllama vision nodes.</summary>
-    public static class RevitView
+    public static class Revit
     {
         private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff" };
 

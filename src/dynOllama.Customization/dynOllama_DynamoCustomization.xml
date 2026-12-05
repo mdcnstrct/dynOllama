@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- Library tree of dynOllama.dll: without it Dynamo files the nodes under <dll name>.<namespace>, which would
+     repeat "dynOllama". With it every class sits directly under dynOllama: Ollama, Vision, ComfyUI, Revit. -->
+<doc>
+  <assembly>
+    <name>dynOllama</name>
+  </assembly>
+  <namespaces>
+    <namespace name="dynOllama">
+      <category>dynOllama</category>
+    </namespace>
+  </namespaces>
+</doc>

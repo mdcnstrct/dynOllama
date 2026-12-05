@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/dynOllama.Customization/dynOllama.Customization.csproj" />
+    <Project Path="src/dynOllama.Revit.Customization/dynOllama.Revit.Customization.csproj" />
     <Project Path="src/dynOllama.Revit/dynOllama.Revit.csproj" />
     <Project Path="src/dynOllama/dynOllama.csproj" />
   </Folder>

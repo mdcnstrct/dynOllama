@@ -25,10 +25,11 @@ dynOllama consists of two packages:
 | Package | Assembly and root namespace | Contents |
 |---|---|---|
 | `dynOllama` | `dynOllama` (internal classes in `dynOllama.Core`) | the `Ollama`, `Vision` and `ComfyUI` nodes, no host dependency |
-| `dynOllama.Revit` | `dynOllama.Revit` | `RevitView.ActiveViewImage` and `RevitView.ViewImage`, depends on `dynOllama` |
+| `dynOllama.Revit` | `dynOllama.Revit`, namespace `dynOllama` | `Revit.ActiveViewImage` and `Revit.ViewImage`, depends on `dynOllama` |
 
-The tests are in `dynOllama.Tests`. Dynamo builds the library tree from the namespace and the class, so the nodes
-appear as `dynOllama > Vision > ImageToText` and `dynOllama > Revit > RevitView > ActiveViewImage`.
+The tests are in `dynOllama.Tests`. Every node class is in the namespace `dynOllama`, so with the
+`_DynamoCustomization.xml` files the nodes appear as `dynOllama > Vision > ImageToText` and
+`dynOllama > Revit > ActiveViewImage` (see `docs/RELEASING.md`, Library tree).
 
 ## Python node to C# node
 
@@ -38,14 +39,14 @@ appear as `dynOllama > Vision > ImageToText` and `dynOllama > Revit > RevitView 
 | `ollama_image_to_text.py` | `Vision.ImageToText(image, prompt, model, run, think, maxSide, host, timeoutSeconds)` | answer | core |
 | `ollama_image_to_image.py` | `Vision.ImageToImage(image, prompt, model, run, showPlan, maxSide, host, timeoutSeconds)` | image, plan, operations, notPossible | core |
 | `ollama_mark_objects.py` | `Vision.MarkObjects(image, prompt, model, run, maxSide, host, timeoutSeconds)` | image, labels, boxes | core |
-| `revit_active_view_image.py` | `RevitView.ActiveViewImage(run, width, visibleRegionOnly, refresh)` | image, viewName, viewType | Revit |
+| `revit_active_view_image.py` | `Revit.ActiveViewImage(run, width, visibleRegionOnly, refresh)` | image, viewName, viewType | Revit |
 | `comfyui_parameters.py` | `ComfyUI.Parameters(workflow, only)` | parameters, keys | core |
 | `comfyui_run_workflow.py` | `ComfyUI.Run(workflow, parameters, run, host, timeoutSeconds)` | list of images | core |
 
 The default values are those of the C# signatures in `src/`. Some nodes exist in C# only: `Ollama.Models`,
 `Ollama.Chat`, `Ollama.Status` (is Ollama running, its version, the loaded models), `Ollama.Unload` (frees the
 memory of loaded models; its `after` input makes it run after another node, once even for a list),
-`RevitView.ViewImage` (any view or sheet, also lists of them), `ComfyUI.Status` and `ComfyUI.Free`.
+`Revit.ViewImage` (any view or sheet, also lists of them), `ComfyUI.Status` and `ComfyUI.Free`.
 
 ## Deliberate differences in C#
 
@@ -117,7 +118,7 @@ deliberate changes in C#:
 
 ## The Revit assembly
 
-- The `RevitView` nodes have their own project. It references the Revit API (NuGet
+- The `Revit` nodes have their own project. It references the Revit API (NuGet
   `Nice3point.Revit.Api.RevitAPI`) and `RevitServices` (NuGet `DynamoVisualProgramming.Revit`) for compilation only,
   so it builds without Revit installed.
 - The references are pinned to the first release of each Revit version (2025.0.2, 2026.0.4, 2027.0.0, and

@@ -8,6 +8,8 @@
   dist/Dynamo4/dynOllama and dist/Dynamo4/dynOllama.Revit
       net10.0, Dynamo 4.x (Revit 2027, Dynamo Sandbox 4.x), version X.Y.1
 
+  Each package also gets <library>.customization.dll with the node icons (src/<library>.Customization).
+
   X.Y comes from <Version> in src/dynOllama/dynOllama.csproj. Every upload to the Dynamo Package Manager needs
   a higher version, so raise X.Y before each release.
 
@@ -52,7 +54,8 @@ function Build-Project([string]$project, [string[]]$arguments) {
 }
 
 function New-Package {
-    param([string]$target, [string]$binFolder, [string]$assembly, [string]$template, [string]$engine, $dependency)
+    param([string]$target, [string]$binFolder, [string]$assembly, [string]$template, [string]$engine, $dependency,
+          [string]$customization)
 
     # Only our own DLL may come out of the build: Dynamo, Revit and System.Drawing are provided by the host
     $foreign = @(Get-ChildItem $binFolder -Filter *.dll | Where-Object { $_.Name -ne "$assembly.dll" })
@@ -62,6 +65,13 @@ function New-Package {
     foreach ($sub in "bin", "dyf", "extra") { New-Item -ItemType Directory -Force -Path (Join-Path $target $sub) | Out-Null }
     $dll = Join-Path $binFolder "$assembly.dll"
     Copy-Item $dll, (Join-Path $binFolder "$assembly.xml") -Destination (Join-Path $target "bin")
+    # node icons: Dynamo reads them from <assembly>.customization.dll next to the node library; the library tree
+    # from <assembly>_DynamoCustomization.xml and renamed nodes of older graphs from <assembly>.Migrations.xml
+    Copy-Item $customization -Destination (Join-Path $target "bin")
+    foreach ($file in "$($assembly)_DynamoCustomization.xml", "$assembly.Migrations.xml") {
+        $path = Join-Path $root "src/$assembly.Customization/$file"
+        if (Test-Path $path) { Copy-Item $path -Destination (Join-Path $target "bin") }
+    }
 
     # sample graphs and other files for the extra folder: samples/<package name>/*
     $samples = Join-Path $root "samples/$assembly"
@@ -77,19 +87,28 @@ function New-Package {
     Write-Host "Ready: $target (version $($meta.version), $($name.FullName))"
 }
 
+# the icon libraries have no code: one netstandard2.0 build serves both Dynamo generations
+$icons = @{}
+foreach ($library in @("dynOllama") + @(if (-not $SkipRevit) { "dynOllama.Revit" })) {
+    Build-Project (Join-Path $root "src/$library.Customization/$library.Customization.csproj") @()
+    $icons[$library] = Join-Path $root "src/$library.Customization/bin/Release/netstandard2.0/$library.customization.dll"
+}
+
 foreach ($b in $builds) {
     $version = "{0}.{1}.{2}" -f $release.Major, $release.Minor, $b.Patch
     $dist = Join-Path $root "dist/$($b.Folder)"
 
     Build-Project $coreProject @("-f", $b.Tfm, "-p:Version=$version")
     New-Package -target (Join-Path $dist "dynOllama") -binFolder (Join-Path $root "src/dynOllama/bin/Release/$($b.Tfm)") `
-        -assembly "dynOllama" -template (Join-Path $root "package/pkg.dynOllama.json") -engine $b.Engine -dependency $null
+        -assembly "dynOllama" -template (Join-Path $root "package/pkg.dynOllama.json") -engine $b.Engine -dependency $null `
+        -customization $icons["dynOllama"]
 
     if (-not $SkipRevit) {
         Build-Project $revitProject @("-p:RevitVersion=$($b.Revit)", "-p:Version=$version")
         # the Revit package needs the core package of the same build
         $dependency = [pscustomobject]@{ name = "dynOllama"; version = $version }
         New-Package -target (Join-Path $dist "dynOllama.Revit") -binFolder (Join-Path $root "src/dynOllama.Revit/bin/Release/Revit$($b.Revit)") `
-            -assembly "dynOllama.Revit" -template (Join-Path $root "package/pkg.dynOllama.Revit.json") -engine $b.Engine -dependency $dependency
+            -assembly "dynOllama.Revit" -template (Join-Path $root "package/pkg.dynOllama.Revit.json") -engine $b.Engine -dependency $dependency `
+            -customization $icons["dynOllama.Revit"]
     }
 }
