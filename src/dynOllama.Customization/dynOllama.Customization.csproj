@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Node icons for dynOllama.dll. Dynamo looks for dynOllama.customization.dll next to dynOllama.dll and reads the
-       icons from its resource "dynOllamaImages": PNG bytes named <namespace>.<class>.<method>.Small (128 x 128 px)
+       icons from its resource "dynOllamaImages" (the library name without dots, then "Images"): PNG bytes named <namespace>.<class>.<method>.Small (128 x 128 px)
        and .Large (384 x 384 px). The library has no code, so one netstandard2.0 build serves Dynamo 3.x and 4.x. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
