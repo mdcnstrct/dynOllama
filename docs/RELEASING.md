@@ -5,16 +5,19 @@ How a release goes from this repository to the Dynamo Package Manager, where use
 
 ## Packages and builds
 
-dynOllama ships as two packages:
+The repository builds two packages:
 
 - **dynOllama** (core): the `Ollama`, `Vision` and `ComfyUI` nodes. It has no host dependency, so it works in Dynamo
-  Sandbox, Revit, Civil 3D and other hosts.
-- **dynOllama.Revit**: `Revit.ActiveViewImage` and `Revit.ViewImage`. It depends on the core package.
+  Sandbox, Revit, Civil 3D and other hosts. This is the package published on the Dynamo Package Manager.
+- **dynOllama.Revit**: `Revit.ActiveViewImage` and `Revit.ViewImage`. It depends on the core package. It is not
+  published for now: it is built with the core package and used from the local `dist` folder (see
+  [Test in Dynamo](#test-in-dynamo)). How to publish it later is described in
+  [Publishing the Revit package](#publishing-the-revit-package).
 
 In the Dynamo library every node class sits directly under dynOllama: `dynOllama > Ollama`, `Vision`, `ComfyUI` and
 `Revit`. See [Library tree](#library-tree).
 
-Every release uploads each package twice: a .NET 8 build for Dynamo 3.x (Revit 2025 and 2026) and a .NET 10 build
+Every release uploads the core package twice: a .NET 8 build for Dynamo 3.x (Revit 2025 and 2026) and a .NET 10 build
 for Dynamo 4.x (Revit 2027, Dynamo Sandbox 4.x). When every version has its compatibility set, Dynamo installs the
 right build for each user.
 
@@ -169,8 +172,8 @@ Dynamo's default icon.
 ### Before the first upload
 
 1. Sign in with an Autodesk account (button in the top right corner of Dynamo).
-2. Package names are unique on the Package Manager: search for `dynOllama` and `dynOllama.Revit` first.
-3. Check the license, description, keywords and links in `package/pkg.*.json`.
+2. Package names are unique on the Package Manager: search for `dynOllama` first.
+3. Check the license, description, keywords and links in `package/pkg.dynOllama.json`.
 
 ### Upload from Dynamo
 
@@ -184,12 +187,6 @@ Core package (no host dependency, so Dynamo Sandbox can publish it):
 5. Click `Publish Online` and wait for the confirmation.
 6. Repeat in Dynamo Sandbox 4.x with `dist\Dynamo4` (version X.Y.1).
 
-Revit package (host dependent, so publish it from Dynamo for Revit, after the core package):
-
-1. Open Dynamo in Revit 2025 or 2026 with `dist\Dynamo3` in the package paths and publish `dynOllama.Revit` the same
-   way.
-2. Repeat in Revit 2027 with `dist\Dynamo4`.
-
 Alternatively use `Publish New Package`: fill in the form, `Add Folder` with the package folder, leave
 `Retain folder structure` off, `Next`, check the preview, `Finish`. Try `Publish Locally` first and check that the
 nodes appear.
@@ -199,8 +196,7 @@ nodes appear.
 1. Open https://dynamopackages.com and sign in with the same Autodesk account.
 2. `My Packages`, open the package and click the version.
 3. Click the pencil next to `Compatibility`.
-4. Core package: a Dynamo Core package without host dependency, enter Dynamo versions only. Revit package: a package
-   that depends on the host API, enter Revit versions.
+4. Choose a Dynamo Core package without host dependency and enter Dynamo versions only.
 5. Enter the range of that build (see [Version numbers](#version-numbers)), save, and repeat for the other version.
 6. `Edit package details` for the website, repository and description, then `Save changes`.
 
@@ -212,8 +208,19 @@ Changes may take up to 15 minutes to show in the Package Manager inside Dynamo.
    `Install`. The installed version must be the .NET 8 build (X.Y.0).
 2. The same in Dynamo 4.x: the installed version must be X.Y.1.
 3. Open a sample graph from `extra/` and run it.
-4. Install the Revit package in Revit and check that Dynamo installed the core package with it. If not, check
+
+### Publishing the Revit package
+
+`dynOllama.Revit` is not published yet. To publish it later:
+
+1. Search the Package Manager for `dynOllama.Revit`: the name must be free.
+2. Publish it after the core package of the same release, from Dynamo for Revit (it depends on the host): Revit 2025
+   or 2026 with `dist\Dynamo3` in the package paths, then Revit 2027 with `dist\Dynamo4`, the same way as the core
+   package (mark `dynOllama.Revit.dll` as "Is Node Library").
+3. Compatibility: a package that depends on the host API, so enter Revit versions.
+4. Install it in Revit as a user and check that Dynamo installed the core package with it. If not, check
    `dependencies` in `pkg.json` and publish a new version.
+5. In `README.md`, replace the build instructions of the Revit nodes with "install dynOllama.Revit as well".
 
 ## Releasing an update
 
