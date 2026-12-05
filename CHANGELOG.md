@@ -3,7 +3,7 @@
 Versions follow the numbering described in [docs/RELEASING.md](docs/RELEASING.md): X.Y.0 is the build for
 Dynamo 3.x (.NET 8) and X.Y.1 the build for Dynamo 4.x (.NET 10) of the same release.
 
-## Unreleased
+## 1.2.0
 
 - Icons for every node, in `dynOllama.customization.dll` and `dynOllama.Revit.customization.dll`.
 - Flat library tree: `dynOllama > Ollama`, `Vision`, `ComfyUI` and `Revit`, instead of `dynOllama > dynOllama > ...`

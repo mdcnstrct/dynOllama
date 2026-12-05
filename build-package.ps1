@@ -90,7 +90,7 @@ function New-Package {
 # the icon libraries have no code: one netstandard2.0 build serves both Dynamo generations
 $icons = @{}
 foreach ($library in @("dynOllama") + @(if (-not $SkipRevit) { "dynOllama.Revit" })) {
-    Build-Project (Join-Path $root "src/$library.Customization/$library.Customization.csproj") @()
+    Build-Project (Join-Path $root "src/$library.Customization/$library.Customization.csproj") @("-p:Version=$($release.Major).$($release.Minor).0")
     $icons[$library] = Join-Path $root "src/$library.Customization/bin/Release/netstandard2.0/$library.customization.dll"
 }
 
