@@ -65,8 +65,13 @@ function New-Package {
     foreach ($sub in "bin", "dyf", "extra") { New-Item -ItemType Directory -Force -Path (Join-Path $target $sub) | Out-Null }
     $dll = Join-Path $binFolder "$assembly.dll"
     Copy-Item $dll, (Join-Path $binFolder "$assembly.xml") -Destination (Join-Path $target "bin")
-    # node icons: Dynamo reads them from <assembly>.customization.dll next to the node library
+    # node icons: Dynamo reads them from <assembly>.customization.dll next to the node library; the library tree
+    # from <assembly>_DynamoCustomization.xml and renamed nodes of older graphs from <assembly>.Migrations.xml
     Copy-Item $customization -Destination (Join-Path $target "bin")
+    foreach ($file in "$($assembly)_DynamoCustomization.xml", "$assembly.Migrations.xml") {
+        $path = Join-Path $root "src/$assembly.Customization/$file"
+        if (Test-Path $path) { Copy-Item $path -Destination (Join-Path $target "bin") }
+    }
 
     # sample graphs and other files for the extra folder: samples/<package name>/*
     $samples = Join-Path $root "samples/$assembly"

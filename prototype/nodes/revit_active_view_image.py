@@ -7,7 +7,7 @@
 # OUT:       image (System.Drawing.Bitmap) -> Watch Image, or the "image" input of the Ollama nodes
 #
 # PORT: Lines starting with "PORT:" are instructions for the C# ZeroTouch version. Rules for all nodes: PORTING.md
-# PORT: node     RevitView.ActiveViewImage(bool run = false, int width = 2000, bool visibleRegionOnly = true)
+# PORT: node     Revit.ActiveViewImage(bool run = false, int width = 2000, bool visibleRegionOnly = true)
 # PORT: outputs  [MultiReturn] image (Bitmap, null when run is false), viewName (string), viewType (string)
 # PORT: search   revit, view, active view, screenshot, capture, export image
 # PORT: assembly a separate Revit assembly, NOT the core library: it references RevitAPI.dll and RevitServices.dll

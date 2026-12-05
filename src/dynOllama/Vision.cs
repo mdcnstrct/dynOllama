@@ -21,7 +21,7 @@ namespace dynOllama
         /// <summary>
         /// Sends an image and a question to a vision model in Ollama and returns the answer as text.
         /// </summary>
-        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or RevitView.ActiveViewImage</param>
+        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or Revit.ActiveViewImage</param>
         /// <param name="prompt">Question about the image, in any language; empty = describe the image</param>
         /// <param name="model">A model that can see images, e.g. qwen3.5:9b or gemma4:12b</param>
         /// <param name="run">False = nothing is sent and the answer is empty</param>
@@ -63,7 +63,7 @@ namespace dynOllama
         /// realistic new content such as a cat or a tree, nor remove objects: the model lists such parts in
         /// notPossible instead of imitating them with shapes, and the node notes them under the image.
         /// </summary>
-        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or RevitView.ActiveViewImage</param>
+        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or Revit.ActiveViewImage</param>
         /// <param name="prompt">What to do with the image, in any language</param>
         /// <param name="model">A model that can see images, e.g. qwen3.5:9b or gemma4:12b</param>
         /// <param name="run">False = nothing is sent and the image comes out unchanged</param>
@@ -117,7 +117,7 @@ namespace dynOllama
         /// Finds objects in an image with a vision model in Ollama and draws labelled boxes around them on a copy
         /// of the image. The labels come back in the language of the prompt.
         /// </summary>
-        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or RevitView.ActiveViewImage</param>
+        /// <param name="image">Image, e.g. the output of Image.ReadFromFile or Revit.ActiveViewImage</param>
         /// <param name="prompt">What to mark, e.g. "windows and doors" or "all furniture"; empty = every distinct object</param>
         /// <param name="model">A model that can see images, e.g. qwen3.5:9b or gemma4:12b</param>
         /// <param name="run">False = nothing is sent and the image comes out unchanged</param>

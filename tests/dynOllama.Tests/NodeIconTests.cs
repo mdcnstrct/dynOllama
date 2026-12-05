@@ -10,7 +10,18 @@ namespace dynOllama.Tests;
 /// </summary>
 public class NodeIconTests
 {
-    private static readonly string Root = FindRoot();
+    internal static readonly string Root = FindRoot();
+
+    /// <summary>
+    /// Full names of the Revit nodes. The Revit assembly needs Revit to load, so they are read from the source.
+    /// </summary>
+    internal static List<string> RevitNodes()
+    {
+        string source = File.ReadAllText(Path.Combine(Root, "src", "dynOllama.Revit", "Revit.cs"));
+        return System.Text.RegularExpressions.Regex.Matches(source, @"public static (?!class)[\w<>, ]+ (\w+)\(")
+            .Select(m => "dynOllama.Revit." + m.Groups[1].Value)
+            .ToList();
+    }
 
     private static string FindRoot()
     {
@@ -69,12 +80,8 @@ public class NodeIconTests
     [Fact]
     public void RevitNodesHaveBothIcons()
     {
-        // the Revit assembly needs Revit to load, so its node methods are read from the source
         var icons = Icons("dynOllama.Revit");
-        string source = File.ReadAllText(Path.Combine(Root, "src", "dynOllama.Revit", "RevitView.cs"));
-        var nodes = System.Text.RegularExpressions.Regex.Matches(source, @"public static (?!class)[\w<>, ]+ (\w+)\(")
-            .Select(m => "dynOllama.Revit.RevitView." + m.Groups[1].Value)
-            .ToList();
+        var nodes = RevitNodes();
 
         Assert.Equal(2, nodes.Count);
         Assert.Equal(nodes.SelectMany(n => new[] { n + ".Large", n + ".Small" }).OrderBy(k => k), icons.Keys.OrderBy(k => k));
