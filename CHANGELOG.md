@@ -10,6 +10,8 @@ Dynamo 3.x (.NET 8) and X.Y.1 the build for Dynamo 4.x (.NET 10) of the same rel
   and `dynOllama > Revit > dynOllama > Revit > RevitView`.
 - The Revit nodes are now `Revit.ActiveViewImage` and `Revit.ViewImage` (previously `RevitView.*`). Graphs saved
   with the old names are upgraded when they are opened.
+- Only the core package (`dynOllama`) is published on the Dynamo Package Manager. The Revit nodes
+  (`dynOllama.Revit`) are built from this repository.
 
 ## 1.1.0
 
