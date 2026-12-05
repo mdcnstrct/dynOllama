@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="dynOllama.ComfyUI.Free.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Free.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Free.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Free.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Parameters.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Parameters.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Parameters.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Parameters.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Run.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Run.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Run.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Run.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Status.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Status.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.ComfyUI.Status.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.ComfyUI.Status.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Chat.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Chat.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Chat.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Chat.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.ModelDetails.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.ModelDetails.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.ModelDetails.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.ModelDetails.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Models.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Models.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Models.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Models.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Status.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Status.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Status.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Status.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Unload.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Unload.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Ollama.Unload.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Ollama.Unload.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.ImageToImage.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.ImageToImage.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.ImageToImage.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.ImageToImage.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.ImageToText.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.ImageToText.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.ImageToText.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.ImageToText.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.MarkObjects.Large" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.MarkObjects.Large.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="dynOllama.Vision.MarkObjects.Small" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Icons\dynOllama.Vision.MarkObjects.Small.png;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+</root>

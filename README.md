@@ -91,6 +91,8 @@ python prototype/tests/test_nodes.py             # Python prototype of the Ollam
 |---|---|
 | `src/dynOllama` | Core package: nodes in `Ollama.cs`, `Vision.cs`, `ComfyUI.cs`, shared code in `Core/` |
 | `src/dynOllama.Revit` | Revit package: `RevitView.cs` |
+| `src/*.Customization` | Node icons of each package, built into `<library>.customization.dll` |
+| `icons/` | SVG sources of the node icons |
 | `tests/` | xUnit tests and the workflow fixtures shared with the Python tests |
 | `package/` | `pkg.json` templates; `build-package.ps1` fills in version, engine and node library |
 | `samples/` | Sample graphs, copied into the `extra` folder of each package |
