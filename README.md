@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/banner.png" alt="dynOllama: local AI models in Dynamo" width="720">
+</p>
+
 # dynOllama
 
 Local AI for [Dynamo](https://dynamobim.org): language and vision models served by [Ollama](https://ollama.com), and
