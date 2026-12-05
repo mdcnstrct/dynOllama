@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="dynOllama: local AI models in Dynamo" width="720">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img src="docs/images/banner.png" alt="dynOllama: local AI models in Dynamo" width="720">
+  </picture>
 </p>
 
 # dynOllama
