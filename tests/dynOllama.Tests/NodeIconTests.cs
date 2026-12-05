@@ -20,11 +20,16 @@ public class NodeIconTests
         throw new InvalidOperationException("Repository root (dynOllama.slnx) not found above " + AppContext.BaseDirectory);
     }
 
-    /// <summary>Resource name to PNG path, read from src/[library].Customization/[library]Images.resx.</summary>
+    /// <summary>
+    /// Dynamo reads the icons from the resource "[library name without dots]Images" of [library].customization.dll.
+    /// </summary>
+    private static string ResourceName(string library) => library.Replace(".", "") + "Images";
+
+    /// <summary>Resource name to PNG path, read from src/[library].Customization/[resource name].resx.</summary>
     private static Dictionary<string, string> Icons(string library)
     {
         string folder = Path.Combine(Root, "src", library + ".Customization");
-        return XDocument.Load(Path.Combine(folder, library + "Images.resx")).Root!
+        return XDocument.Load(Path.Combine(folder, ResourceName(library) + ".resx")).Root!
             .Elements("data")
             .ToDictionary(
                 d => (string)d.Attribute("name")!,
@@ -73,6 +78,16 @@ public class NodeIconTests
 
         Assert.Equal(2, nodes.Count);
         Assert.Equal(nodes.SelectMany(n => new[] { n + ".Large", n + ".Small" }).OrderBy(k => k), icons.Keys.OrderBy(k => k));
+    }
+
+    [Theory]
+    [MemberData(nameof(Libraries))]
+    public void ResourceHasTheNameDynamoLooksFor(string library)
+    {
+        string project = Path.Combine(Root, "src", library + ".Customization", library + ".Customization.csproj");
+        var resource = XDocument.Load(project).Descendants("EmbeddedResource").Single();
+        Assert.Equal(ResourceName(library) + ".resources", (string?)resource.Attribute("LogicalName"));
+        Assert.Equal(library + ".customization", XDocument.Load(project).Descendants("AssemblyName").Single().Value);
     }
 
     [Theory]

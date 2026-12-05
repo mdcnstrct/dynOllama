@@ -100,8 +100,10 @@ for them:
 - PNG files: `src/<library>.Customization/Icons/<namespace>.<class>.<method>.Small.png` (128 x 128 px, shown on the
   node and in search) and `.Large.png` (384 x 384 px, shown in the library and the node tooltip); Dynamo draws them at
   a quarter of that size, so they stay sharp on high-DPI screens,
-- the resource list: `src/<library>.Customization/<library>Images.resx`, one entry per PNG, with the PNG bytes
-  (`System.Byte[]`) as value.
+- the resource list: `src/<library>.Customization/<name>Images.resx`, one entry per PNG, with the PNG bytes
+  (`System.Byte[]`) as value. `<name>` is the library name without dots (`dynOllamaImages`,
+  `dynOllamaRevitImages`): Dynamo removes the dots when it looks up the resource, so `dynOllama.RevitImages` would
+  never be found.
 
 For a new node, export both PNG sizes from its SVG and add the two entries to the `.resx`. The resource name must be
 the full name of the node method, e.g. `dynOllama.Vision.ImageToText.Small`; a node without a matching name shows
