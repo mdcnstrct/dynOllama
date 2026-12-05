@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Node icons for dynOllama.Revit.dll. Dynamo looks for dynOllama.Revit.customization.dll next to dynOllama.Revit.dll and reads the
+       icons from its resource "dynOllama.RevitImages": PNG bytes named <namespace>.<class>.<method>.Small (128 x 128 px)
+       and .Large (384 x 384 px). The library has no code, so one netstandard2.0 build serves Dynamo 3.x and 4.x. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>dynOllama.Revit.customization</AssemblyName>
+    <RootNamespace>dynOllama.Revit</RootNamespace>
+    <Version>1.0.0</Version>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="dynOllama.RevitImages.resx" LogicalName="dynOllama.RevitImages.resources" />
+    <!-- rebuild when an icon changes -->
+    <UpToDateCheckInput Include="Icons/*.png" />
+  </ItemGroup>
+
+</Project>

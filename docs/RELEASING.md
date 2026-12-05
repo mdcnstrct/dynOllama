@@ -61,7 +61,9 @@ One run of `build-package.ps1`:
 3. assembles the four package folders and copies everything from `samples/<package name>/` into `extra/`,
 4. writes `pkg.json` from the templates in `package/`: `version` and `node_libraries` read from the DLL,
    `engine_version` `3.0.3` or `4.0.1`, and in the Revit package a dependency on the core package of the same build,
-5. stops if any DLL other than our own lands in `bin` (a sign that a reference lacks `ExcludeAssets`).
+5. builds the icon libraries (`dynOllama.customization.dll`, `dynOllama.Revit.customization.dll`) and copies each
+   next to its node library,
+6. stops if any DLL other than our own lands in the build output (a sign that a reference lacks `ExcludeAssets`).
 
 The result:
 
@@ -70,12 +72,14 @@ dist/Dynamo3/dynOllama/
     pkg.json
     bin/dynOllama.dll
     bin/dynOllama.xml
+    bin/dynOllama.customization.dll
     dyf/
     extra/
 dist/Dynamo3/dynOllama.Revit/
     pkg.json
     bin/dynOllama.Revit.dll
     bin/dynOllama.Revit.xml
+    bin/dynOllama.Revit.customization.dll
     dyf/
     extra/
 dist/Dynamo4/...               the same two folders, built for .NET 10
@@ -84,7 +88,24 @@ dist/Dynamo4/...               the same two folders, built for .NET 10
 Dynamo, Revit and `System.Drawing.Common` assemblies never go into `bin`: the host provides them.
 
 `node_libraries` must hold the full assembly name. Without it Dynamo loads the DLL but shows no nodes. The build
-script reads the name from the DLL, so never enter it by hand.
+script reads the name from the DLL, so never enter it by hand. The `.customization.dll` holds only the node icons and
+is never a node library.
+
+## Node icons
+
+Each node has two icons, embedded in the `<library>.customization.dll` next to its node library, where Dynamo looks
+for them:
+
+- sources: `icons/<namespace>.<class>.<method>.svg`, 512 x 512 px,
+- PNG files: `src/<library>.Customization/Icons/<namespace>.<class>.<method>.Small.png` (128 x 128 px, shown on the
+  node and in search) and `.Large.png` (384 x 384 px, shown in the library and the node tooltip); Dynamo draws them at
+  a quarter of that size, so they stay sharp on high-DPI screens,
+- the resource list: `src/<library>.Customization/<library>Images.resx`, one entry per PNG, with the PNG bytes
+  (`System.Byte[]`) as value.
+
+For a new node, export both PNG sizes from its SVG and add the two entries to the `.resx`. The resource name must be
+the full name of the node method, e.g. `dynOllama.Vision.ImageToText.Small`; a node without a matching name shows
+Dynamo's default icon.
 
 ## Test in Dynamo
 
@@ -137,7 +158,8 @@ Core package (no host dependency, so Dynamo Sandbox can publish it):
 1. Open Dynamo Sandbox 3.x with `dist\Dynamo3` in the package paths.
 2. `Packages > Package Manager > Installed Packages`, the three dots next to `dynOllama`, `Publish`.
 3. Check the name, description, version, keywords, license and links read from `pkg.json`.
-4. Make sure the DLL is marked "Is Node Library"; otherwise `node_libraries` ends up empty and no nodes show.
+4. Make sure the node DLL (`dynOllama.dll`, not `dynOllama.customization.dll`) is marked "Is Node Library";
+   otherwise `node_libraries` ends up empty and no nodes show.
 5. Click `Publish Online` and wait for the confirmation.
 6. Repeat in Dynamo Sandbox 4.x with `dist\Dynamo4` (version X.Y.1).
 
@@ -195,7 +217,8 @@ name; the Package Manager has no option for it.
 
 - [ ] All tests pass on Windows for net8.0 and net10.0.
 - [ ] `<Version>` is higher than in the previous release.
-- [ ] `bin` holds only our own DLL, XML and PDB files.
+- [ ] `bin` holds only our own node library, its XML file and its `.customization.dll`.
+- [ ] Every node shows its icon in the library and on the canvas.
 - [ ] `pkg.json` has the right `node_libraries`, keywords, description, license and links.
 - [ ] The sample graphs in `extra/` open and run with the C# nodes.
 - [ ] The packages are tested in Dynamo Sandbox and in Revit for each Dynamo generation.
