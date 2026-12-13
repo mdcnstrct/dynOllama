@@ -30,7 +30,7 @@ Package **dynOllama** (any Dynamo, no Revit needed):
 | `ComfyUI.Status` | Whether ComfyUI is running and how much graphics memory is free; never stops with an error |
 | `ComfyUI.Free` | Unloads the models ComfyUI keeps in memory |
 
-Package **dynOllama.Revit** (Dynamo for Revit):
+Package **dynOllama.Revit** (Dynamo for Revit; not on the Package Manager yet, see [Installation](#installation)):
 
 | Node | What it does |
 |---|---|
@@ -50,8 +50,12 @@ you edit the graph.
 
 ## Installation
 
-In Dynamo: `Packages > Package Manager`, search for **dynOllama** and install it. For the Revit nodes install
-**dynOllama.Revit** as well. To build the packages yourself, see [Building](#building).
+In Dynamo: `Packages > Package Manager`, search for **dynOllama** and install it.
+
+The Revit nodes (**dynOllama.Revit**) are not published on the Package Manager yet. To use them, build the packages
+(see [Building](#building)), remove dynOllama installed from the Package Manager (Dynamo must not load two copies),
+and add `dist/Dynamo3` or `dist/Dynamo4` in Dynamo under
+`Preferences > Package Manager > Node and Package Paths`.
 
 ## ComfyUI from Dynamo
 
