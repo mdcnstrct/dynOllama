@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -222,7 +223,7 @@ namespace dynOllama.Core
             {
                 model = TryListModels(host).FirstOrDefault(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase));
                 if (model == null)
-                    throw new OllamaException($"No model found in Ollama at {host}. Check that Ollama is running and pull a model, for example: ollama pull llama3.2");
+                    throw new OllamaException($"No model found in Ollama at {host}. Check that Ollama is running and pull a model, for example: ollama pull qwen3.5:9b");
             }
 
             string key = $"{host}|{model}";
@@ -324,7 +325,7 @@ namespace dynOllama.Core
             }
             catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
-                throw new OllamaException($"The model did not answer within {timeout.TotalSeconds:0.##} s. The first call loads the model into memory and takes longer. Increase the timeout or choose a smaller model.");
+                throw new OllamaException($"The model did not answer within {timeout.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture)} s. The first call loads the model into memory and takes longer. Increase the timeout or choose a smaller model.");
             }
             catch (HttpRequestException ex) when (ex.InnerException is SocketException || ex.StatusCode == null)
             {

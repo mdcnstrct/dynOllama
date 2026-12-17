@@ -141,11 +141,11 @@ deliberate changes in C#:
 - every image operation on pixels, the order of crop, rotate and flip, and the plan strip,
 - the active view node against a fake Revit API: export options, the temporary files, error messages.
 
-The C# suite in `tests/dynOllama.Tests` covers the ComfyUI nodes so far; the checks above are still to be ported to
-xUnit. In C#, the nodes are pointed at a fake server through the `host` parameter (an `HttpListener` on a free port)
-that returns the same JSON answers. Warnings from `OnLogWarningMessage` can be caught by subscribing to
-`DynamoServices.LogWarningMessageEvents.LogWarningMessage`. The Revit node is tested through an interface around
-`ExportImage`, and checked by hand in Revit.
+The C# suite in `tests/dynOllama.Tests` runs the same checks on the C# nodes (`OllamaNodeTests`, `VisionNodeTests`)
+with the same test picture. The nodes are pointed at `FakeOllamaServer`, an `HttpListener` on a free port, through
+their `host` parameter. Warnings from `OnLogWarningMessage` are caught by subscribing to
+`DynamoServices.LogWarningMessageEvents.LogWarningMessage`; as that event is static, the classes that call nodes run
+one after another. The Revit nodes need a running Revit and are checked by hand in Revit.
 
 ## Python only: not ported
 
