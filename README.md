@@ -7,6 +7,8 @@
 
 # dynOllama
 
+[![Build](https://github.com/mdcnstrct/dynOllama/actions/workflows/build.yml/badge.svg)](https://github.com/mdcnstrct/dynOllama/actions/workflows/build.yml)
+
 Local AI for [Dynamo](https://dynamobim.org): language and vision models served by [Ollama](https://ollama.com), and
 image workflows run by [ComfyUI](https://www.comfy.org). Everything runs on your own computer; nothing is sent to a
 cloud service.

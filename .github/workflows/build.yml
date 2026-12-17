@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # System.Drawing and the Revit and Dynamo references need Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Build
+        run: dotnet build dynOllama.slnx -c Release
+
+      - name: Build the Revit nodes for Revit 2027
+        run: dotnet build src/dynOllama.Revit/dynOllama.Revit.csproj -c Release -p:RevitVersion=2027
+
+      - name: Test (net8.0 and net10.0)
+        run: dotnet test tests/dynOllama.Tests -c Release --no-build --logger "console;verbosity=normal"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Test the ComfyUI prototype
+        run: |
+          python -m pip install --disable-pip-version-check pillow
+          python prototype/tests/test_comfyui.py
