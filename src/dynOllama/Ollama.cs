@@ -9,7 +9,7 @@ namespace dynOllama
     /// <summary>Talk to local language models served by Ollama (https://ollama.com).</summary>
     public static class Ollama
     {
-        private const string DefaultHost = "http://localhost:11434";
+        private const string DefaultHost = OllamaClient.DefaultHost;
 
         /// <summary>
         /// Lists the models installed in Ollama. Copy a name into the model input of the other nodes.

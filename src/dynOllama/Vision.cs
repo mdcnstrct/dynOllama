@@ -15,7 +15,7 @@ namespace dynOllama
     /// </summary>
     public static class Vision
     {
-        private const string DefaultHost = "http://localhost:11434";
+        private const string DefaultHost = OllamaClient.DefaultHost;
         private const string DefaultModel = "qwen3.5:9b";
 
         /// <summary>
